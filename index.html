@@ -313,6 +313,7 @@ function render(keep){
     m.addTo(layer); markers[b.id]=m;
   });
   if(pts.length>1){route=L.polyline(pts,{color:'#6b1530',weight:2,opacity:.35,dashArray:'4 6'}).addTo(layer)}
+  map.invalidateSize();
   if(pts.length&&!keep) map.fitBounds(L.latLngBounds(pts).pad(0.12),{maxZoom:16});
   const li=b=>`<li class="it ${done[b.id]?'done':''} ${coords(b)?'':'none'}" data-id="${b.id}"><span class="num">${b.o}</span><div><div class="nm">${esc(b.n)}${(b.q==='aprox'&&!pos[b.id])?'<span class="tag">aprox.</span>':''}</div><div class="sub">${ordLines(b.id)?`<span class="oi">Pedido: ${ordLines(b.id)} prod.</span> · `:''}${coords(b)?esc(b.addr||'Ver en el mapa'):'Toca para colocarla en el mapa'}</div>${barOrders(b.id).length?`<button class="hbtn ${openHist.has(b.id)?'on':''}" data-hist="${b.id}">Historial · ${barOrders(b.id).length} pedido${barOrders(b.id).length>1?'s':''} · último ${new Date(barOrders(b.id)[0].date+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})}</button>${openHist.has(b.id)?`<div class="hist">${histHTML(b.id)}</div>`:''}`:''}<div class="ectl"><button class="mv2" data-up="${b.id}" aria-label="Subir">↑</button><button class="mv2" data-dn="${b.id}" aria-label="Bajar">↓</button><select data-dd="${b.id}" aria-label="Día">${DAYS.map((x,j)=>`<option value="${j}" ${j===b.d?'selected':''}>${x}</option>`).join('')}</select><button data-pl="${b.id}">${coords(b)?'Mover':'Ubicar'}</button><button class="del" data-del="${b.id}">Eliminar</button></div></div></li>`;
   $('list').innerHTML=placed.map(li).join('');
