@@ -117,8 +117,10 @@ li.it>div{flex:1;min-width:0}
 #warn{display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:1100;background:#fff3df;color:#6b3d00;border:1px solid #f0c98a;padding:10px 14px;border-radius:12px;max-width:min(92%,460px);font-size:14px;box-shadow:0 4px 14px #0002}
 @media(max-width:760px){
  main{grid-template-columns:1fr}
- aside{position:absolute;left:0;right:0;bottom:0;max-height:48%;z-index:900;border-radius:16px 16px 0 0;box-shadow:0 -4px 18px #0003;transform:translateY(calc(100% - 58px));transition:transform .25s}
- aside.open{transform:none}
+ main{grid-template-rows:minmax(0,1fr) minmax(0,46%);transition:grid-template-rows .25s}
+ main.big{grid-template-rows:minmax(0,22%) minmax(0,1fr)}
+ aside{grid-row:2;border-right:0;border-top:1px solid var(--line);box-shadow:0 -4px 14px #0002;z-index:900}
+ #map{grid-row:1}
  #toggle{display:inline-flex}
  header h1{font-size:17px}
 }
@@ -130,7 +132,7 @@ li.it>div{flex:1;min-width:0}
   <h1>Ruta de visitas<small id="sub">Sevilla</small></h1>
   <select id="day" aria-label="Día de la semana"></select>
   <button class="btn" id="loc" title="Mi ubicación">◉ Dónde estoy</button>
-  <button class="btn" id="toggle">☰ Lista</button>
+  <button class="btn" id="toggle">↕ Lista</button>
 </header>
 <main>
   <aside id="side">
@@ -346,7 +348,7 @@ document.addEventListener('click',e=>{
   const m=e.target.closest('[data-mv]'); if(m){startPlace(+m.dataset.mv)}
 });
 document.addEventListener('input',e=>{const t=e.target.closest('[data-note]');if(t){notes[t.dataset.note]=t.value;store.set('rv_notes',notes)}});
-$('toggle').onclick=()=>$('side').classList.toggle('open');
+$('toggle').onclick=()=>{document.querySelector('main').classList.toggle('big');setTimeout(()=>map.invalidateSize(),300)};
 $('loc').onclick=()=>{
   if(!navigator.geolocation){toast('Este navegador no da la ubicación');return}
   if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;meMarker&&layer.removeLayer(meMarker);map.removeLayer(meMarker);meMarker=null;$('loc').classList.remove('on');return}
