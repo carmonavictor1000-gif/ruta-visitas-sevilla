@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6b1530">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Visitas">
+<title>Ruta de visitas · Sevilla</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--vino:#6b1530;--vino2:#8e2242;--uva:#3b0d1c;--crema:#fbf6f1;--ink:#1f1418;--mut:#7a6a70;--ok:#2f7d4f;--warn:#c27a12;--line:#eadfe2}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:15px/1.45 Inter,system-ui,sans-serif;color:var(--ink);background:var(--crema)}
+#app{display:grid;grid-template-rows:auto 1fr;height:100dvh}
+header{background:var(--vino);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 10px #0003;z-index:1000}
+header h1{font:600 20px/1.1 Fraunces,Georgia,serif;margin:0;flex:1 1 auto;letter-spacing:.2px}
+header h1 small{display:block;font:500 12px Inter,sans-serif;opacity:.8;margin-top:2px}
+select,button{font:inherit;font-size:16px;border-radius:10px;border:0;min-height:42px}
+#day{background:#fff;color:var(--vino);font-weight:600;padding:0 12px;cursor:pointer}
+.btn{background:#ffffff1f;color:#fff;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:#ffffff33}.btn.on{background:#fff;color:var(--vino)}
+main{position:relative;display:grid;grid-template-columns:340px 1fr;min-height:0}
+#map{height:100%;min-height:0}
+aside{background:#fff;border-right:1px solid var(--line);overflow:auto;min-height:0}
+.sum{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;position:sticky;top:0;background:#fff;z-index:2}
+.sum b{font:600 26px Fraunces,serif;color:var(--vino)}
+.bar{height:6px;background:var(--line);border-radius:3px;flex:1;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+ol{list-style:none;margin:0;padding:0}
+li.it{display:flex;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid #f3ecee;cursor:pointer}
+li.it:hover{background:#fbf3f5}
+.num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--vino);color:#fff;display:grid;place-items:center;font-weight:600;font-size:13px}
+li.done .num{background:var(--ok)} li.done .nm{text-decoration:line-through;color:var(--mut)}
+li.none .num{background:#bbb}
+.nm{font-weight:600}.sub{font-size:12.5px;color:var(--mut)}
+.tag{font-size:11px;padding:1px 6px;border-radius:6px;background:#fff3df;color:var(--warn);margin-left:4px;white-space:nowrap}
+h3{font:600 13px Inter;color:var(--mut);margin:14px 14px 4px}
+/* pins */
+.pin{width:34px;height:44px;position:relative}
+.pin svg{position:absolute;inset:0;filter:drop-shadow(0 2px 2px #0005)}
+.pin span{position:absolute;top:7px;left:0;width:34px;text-align:center;color:#fff;font:600 12px Inter}
+.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e833}
+.leaflet-popup-content-wrapper{border-radius:14px}
+.leaflet-popup-content{margin:12px 14px;min-width:210px;font:14px/1.4 Inter,sans-serif}
+.pp h4{margin:0 0 2px;font:600 17px Fraunces,serif;color:var(--vino)}
+.pp .meta{color:var(--mut);font-size:12.5px;margin-bottom:8px}
+.pp .acts{display:flex;gap:6px;flex-wrap:wrap}
+.pp a,.pp button{font-size:13px;min-height:34px;padding:0 10px;border-radius:8px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+.pp a.go{background:var(--vino);color:#fff}.pp button.chk{background:#eef6f1;color:var(--ok);border:1px solid #cfe6d8}
+.pp button.chk.on{background:var(--ok);color:#fff}
+.pp button.mv{background:#f5f0f2;color:var(--ink)}
+.pp textarea{width:100%;margin-top:8px;font:13px Inter;border:1px solid var(--line);border-radius:8px;padding:6px;min-height:46px;resize:vertical}
+#toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:var(--uva);color:#fff;padding:10px 16px;border-radius:12px;z-index:1200;display:none;max-width:90%;text-align:center}
+#toggle{display:none}
+#warn{display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:1100;background:#fff3df;color:#6b3d00;border:1px solid #f0c98a;padding:10px 14px;border-radius:12px;max-width:min(92%,460px);font-size:14px;box-shadow:0 4px 14px #0002}
+@media(max-width:760px){
+ main{grid-template-columns:1fr}
+ aside{position:absolute;left:0;right:0;bottom:0;max-height:48%;z-index:900;border-radius:16px 16px 0 0;box-shadow:0 -4px 18px #0003;transform:translateY(calc(100% - 58px));transition:transform .25s}
+ aside.open{transform:none}
+ #toggle{display:inline-flex}
+ header h1{font-size:17px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>Ruta de visitas<small id="sub">Sevilla</small></h1>
+  <select id="day" aria-label="Día de la semana"></select>
+  <button class="btn" id="loc" title="Mi ubicación">◉ Dónde estoy</button>
+  <button class="btn" id="toggle">☰ Lista</button>
+</header>
+<main>
+  <aside id="side">
+    <div class="sum"><div><b id="cnt">0</b> <span class="sub" id="cntl">visitas</span></div><div class="bar"><i id="prog" style="width:0"></i></div><span class="sub" id="pct"></span></div>
+    <ol id="list"></ol>
+    <h3 id="noneh">Sin ubicar en el mapa</h3>
+    <ol id="nlist"></ol>
+  </aside>
+  <div id="map"></div>
+  <div id="toast"></div>
+  <div id="warn">El plano de calles no carga aquí. Abre este archivo en Chrome o Safari (no en la vista previa) para ver las calles y usar tu ubicación.</div>
+</main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const BARS=[{"id":0,"n":"Catalina El Bar","d":0,"o":1,"addr":"","q":"ok","osm":"Catalina","lat":37.38917,"lng":-5.999394},{"id":1,"n":"Casa Moreno","d":1,"o":1,"addr":"","q":"ok","osm":"Casa Moreno","lat":37.387443,"lng":-5.995921},{"id":2,"n":"Antonio Naranjo","d":2,"o":1,"addr":"","q":"ok","osm":"Antonio Naranjo","lat":37.339025,"lng":-5.927084},{"id":3,"n":"La Janda","d":3,"o":1,"addr":"","q":"ok","osm":"Bar La Janda","lat":37.376922,"lng":-6.010075},{"id":4,"n":"JM","d":0,"o":2,"addr":"","q":"none"},{"id":5,"n":"Casa Extremadura","d":1,"o":2,"addr":"","q":"ok","osm":"Casa de Extremadura","lat":37.387262,"lng":-5.994682},{"id":6,"n":"Asador Montequinto","d":2,"o":2,"addr":"","q":"none"},{"id":7,"n":"Tranvia","d":3,"o":2,"addr":"","q":"ok","osm":"El Tranvía","lat":37.377074,"lng":-6.010837},{"id":8,"n":"Barbarita","d":4,"o":1,"addr":"Avenida de Eduardo Dato 49, Sevilla","q":"ok","osm":"La Barbarita","lat":37.383556,"lng":-5.975369},{"id":9,"n":"Gorda Magdalena","d":0,"o":3,"addr":"","q":"aprox","lat":37.38935,"lng":-5.99835},{"id":10,"n":"Casablanca","d":1,"o":3,"addr":"Calle Adolfo Rodríguez Jurado 12","q":"ok","osm":"Bodeguita Casablanca","lat":37.383728,"lng":-5.994099},{"id":11,"n":"Ropavieja","d":4,"o":2,"addr":"Calle Muñoz Seca 6, Sevilla","q":"ok","osm":"Ropa vieja","lat":37.387983,"lng":-5.971423},{"id":12,"n":"Cateca","d":0,"o":4,"addr":"","q":"ok","osm":"Taberna Manolo Cateca","lat":37.392533,"lng":-5.994701},{"id":13,"n":"Casa De La Moneda","d":1,"o":4,"addr":"Calle Adolfo Rodríguez Jurado 3","q":"ok","osm":"Bar Casa de la Moneda","lat":37.383523,"lng":-5.994211},{"id":14,"n":"Ventorrillo Canario","d":2,"o":3,"addr":"","q":"ok","osm":"Ventorillo Canario","lat":37.443931,"lng":-6.043761},{"id":15,"n":"Jose Alberto","d":3,"o":3,"addr":"","q":"none"},{"id":16,"n":"Malambos","d":4,"o":3,"addr":"","q":"none"},{"id":17,"n":"Antigüedades","d":0,"o":5,"addr":"","q":"ok","osm":"Bar Antigüedades","lat":37.387313,"lng":-5.992769},{"id":18,"n":"Puerta Jerez","d":1,"o":5,"addr":"Calle Maese Rodrigo 8B, Sevilla","q":"ok","osm":"Bodeguita Puerta Jerez","lat":37.382886,"lng":-5.993733},{"id":19,"n":"IES Atenea","d":2,"o":4,"addr":"Calle Ítaca 2, Mairena del Aljarafe","q":"ok","lat":37.35427,"lng":-6.044613},{"id":20,"n":"Bodeguita Martinez","d":3,"o":4,"addr":"","q":"none"},{"id":21,"n":"Marea Viva","d":4,"o":4,"addr":"","q":"none"},{"id":22,"n":"Pelayo","d":0,"o":6,"addr":"Calle Placentines 25","q":"ok","osm":"Pelayo Bar de Tapas","lat":37.387052,"lng":-5.992318},{"id":23,"n":"Bliss","d":1,"o":6,"addr":"","q":"none"},{"id":24,"n":"Taperia De Kino","d":2,"o":5,"addr":"","q":"none"},{"id":25,"n":"5 Bellotas","d":3,"o":5,"addr":"","q":"ok","osm":"Mesón Las 5 bellotas","lat":37.407983,"lng":-5.916511},{"id":26,"n":"La Comilona","d":4,"o":5,"addr":"","q":"none"},{"id":27,"n":"Castella Art","d":0,"o":7,"addr":"","q":"none"},{"id":28,"n":"Azabache Archivo de Indias","d":1,"o":7,"addr":"","q":"aprox","osm":"Abaceria Reinas","lat":37.394121,"lng":-5.991542},{"id":29,"n":"Tasca Del Asador","d":2,"o":6,"addr":"","q":"none"},{"id":30,"n":"Cateto","d":3,"o":6,"addr":"","q":"ok","osm":"El Cateto (Carnes a la brasa)","lat":37.412833,"lng":-5.926086},{"id":31,"n":"Catalina Cervecería","d":4,"o":6,"addr":"Avenida de Eduardo Dato 53, Sevilla","q":"ok","osm":"Catalina La Cervecería","lat":37.383339,"lng":-5.974535},{"id":32,"n":"Giralda","d":0,"o":8,"addr":"Calle Mateos Gago 1","q":"ok","osm":"Cerveceria Giralda","lat":37.386159,"lng":-5.991453},{"id":33,"n":"La Cata","d":1,"o":8,"addr":"","q":"ok","osm":"La Cata","lat":37.390482,"lng":-5.989393},{"id":34,"n":"Calamocha","d":2,"o":7,"addr":"Plaza de Santiago 12","q":"ok","osm":"Restaurante Calamocha","lat":37.38716,"lng":-6.052761},{"id":35,"n":"Casa Ruiz","d":3,"o":7,"addr":"","q":"none"},{"id":36,"n":"Catedral","d":0,"o":9,"addr":"","q":"ok","osm":"Cerveceria La catedral","lat":37.386149,"lng":-5.991313},{"id":37,"n":"Sr. Cangrejo","d":1,"o":9,"addr":"Calle Harinas 21, Sevilla","q":"ok","osm":"Señor Cangrejo Restaurante","lat":37.386609,"lng":-5.995689},{"id":38,"n":"La Niña l'Antonio","d":2,"o":8,"addr":"","q":"none"},{"id":39,"n":"Posada Del Duque","d":3,"o":8,"addr":"","q":"none"},{"id":40,"n":"Ozama","d":4,"o":7,"addr":"Avenida de la Borbolla 59","q":"ok","osm":"Casa Ozama","lat":37.372196,"lng":-5.985116},{"id":41,"n":"Patanchon","d":0,"o":10,"addr":"","q":"ok","osm":"Patanchon","lat":37.386231,"lng":-5.990565},{"id":42,"n":"Tablao Del Arenal","d":1,"o":10,"addr":"","q":"ok","osm":"Tablao El Arenal","lat":37.385099,"lng":-5.996988},{"id":43,"n":"Bodeguita De Sapiens","d":2,"o":9,"addr":"","q":"none"},{"id":44,"n":"Antonio Martínez","d":3,"o":9,"addr":"","q":"none"},{"id":45,"n":"Belmonte","d":0,"o":11,"addr":"","q":"ok","osm":"Belmonte Bar","lat":37.386136,"lng":-5.990229},{"id":46,"n":"Catalina Chicarreros","d":1,"o":11,"addr":"","q":"aprox","osm":"Chicarreros","lat":37.388756,"lng":-5.993541},{"id":47,"n":"De La Cruz","d":2,"o":10,"addr":"","q":"none"},{"id":48,"n":"Fernando","d":3,"o":10,"addr":"","q":"none"},{"id":49,"n":"Tomate","d":0,"o":12,"addr":"Calle Mateos Gago 24, Sevilla","q":"ok","osm":"Casa Tomate","lat":37.386115,"lng":-5.990326},{"id":50,"n":"Azabache General Polavieja","d":1,"o":12,"addr":"","q":"aprox","lat":37.3893,"lng":-5.9935},{"id":51,"n":"Tomaré Tapas","d":2,"o":11,"addr":"","q":"ok","osm":"Tomaré Tapas","lat":37.37477,"lng":-6.052061},{"id":52,"n":"La Espiga","d":3,"o":11,"addr":"","q":"none"},{"id":53,"n":"La Salina","d":4,"o":8,"addr":"Calle Betis 6","q":"ok","osm":"La Salina","lat":37.385125,"lng":-6.002252},{"id":54,"n":"Sacristia","d":0,"o":13,"addr":"","q":"ok","osm":"La Sacristía","lat":37.386063,"lng":-5.990645},{"id":55,"n":"Cantina Mexicana","d":1,"o":13,"addr":"","q":"ok","osm":"La Cantina Mexica","lat":37.38919,"lng":-5.992983},{"id":56,"n":"Casa Esteban","d":2,"o":12,"addr":"","q":"ok","osm":"Casa Esteban","lat":37.375788,"lng":-6.045203},{"id":57,"n":"La Caldera","d":3,"o":12,"addr":"","q":"none"},{"id":58,"n":"Tipico","d":4,"o":9,"addr":"","q":"none"},{"id":59,"n":"Parihuela","d":0,"o":14,"addr":"","q":"ok","osm":"Bodeguita La Parihuela","lat":37.385875,"lng":-5.990256},{"id":60,"n":"Espero Te Esquina","d":1,"o":14,"addr":"","q":"ok","osm":"En La Espero Te Esquina","lat":37.389028,"lng":-5.990454},{"id":61,"n":"Sasha","d":2,"o":13,"addr":"","q":"ok","osm":"SASHA","lat":37.3737,"lng":-6.039225},{"id":62,"n":"El Pantera","d":3,"o":13,"addr":"","q":"none"},{"id":63,"n":"Rico","d":4,"o":10,"addr":"","q":"none"},{"id":64,"n":"El Librero","d":0,"o":15,"addr":"Pasaje de Andreu 4, Sevilla","q":"ok","osm":"El librero tapas","lat":37.385676,"lng":-5.990216},{"id":65,"n":"Abaceria El Librero 2","d":1,"o":15,"addr":"","q":"ok","osm":"Abacería Salvatierra","lat":37.377293,"lng":-6.006847},{"id":66,"n":"La Caponata","d":2,"o":14,"addr":"","q":"ok","osm":"La caponata","lat":37.372602,"lng":-6.038386},{"id":67,"n":"Abacería Librero","d":0,"o":16,"addr":"","q":"aprox","lat":37.3858,"lng":-5.9904},{"id":68,"n":"Catalina Original","d":1,"o":16,"addr":"","q":"aprox","lat":37.3852,"lng":-5.9862},{"id":69,"n":"La Choza","d":2,"o":15,"addr":"Bormujos","q":"ok","osm":"La Choza de Manuela","lat":37.366638,"lng":-6.085842},{"id":70,"n":"Lieva","d":4,"o":11,"addr":"","q":"none"},{"id":71,"n":"Café Sta. Cruz","d":0,"o":17,"addr":"","q":"ok","osm":"Café Santacruz","lat":37.385233,"lng":-5.991017},{"id":72,"n":"La Quinta","d":1,"o":17,"addr":"","q":"none"},{"id":73,"n":"Venta Italica","d":2,"o":16,"addr":"","q":"ok","osm":"Gran Venta Italica - Casa Venancio","lat":37.444142,"lng":-6.044103},{"id":74,"n":"Ovejas Negras","d":0,"o":18,"addr":"Calle Hernando Colón 8","q":"ok","osm":"Ovejas Negras","lat":37.387621,"lng":-5.993563},{"id":75,"n":"Gorda De Las Setas","d":1,"o":18,"addr":"Plaza de la Encarnación","q":"ok","osm":"La Gorda De Las Setas","lat":37.393561,"lng":-5.991436},{"id":76,"n":"Casino Aljarafe","d":2,"o":17,"addr":"","q":"none"},{"id":77,"n":"IES Heliópolis","d":3,"o":14,"addr":"","q":"aprox","lat":37.3595,"lng":-5.9845},{"id":78,"n":"Mamarracha","d":0,"o":19,"addr":"Calle Hernando Colón 1-3","q":"ok","osm":"La Mamarracha","lat":37.387862,"lng":-5.993587},{"id":79,"n":"Regina","d":1,"o":19,"addr":"","q":"ok","osm":"Bar Regina","lat":37.394542,"lng":-5.9916},{"id":80,"n":"Moderna Bormujos","d":2,"o":18,"addr":"","q":"none"},{"id":81,"n":"Estrella","d":0,"o":20,"addr":"Calle Estrella 3, Sevilla","q":"ok","osm":"Bar Estrella","lat":37.388413,"lng":-5.991458},{"id":82,"n":"Santa Marta","d":1,"o":20,"addr":"","q":"ok","osm":"Santa Marta","lat":37.393876,"lng":-5.993764},{"id":83,"n":"Moderna Tomares","d":2,"o":19,"addr":"","q":"none"},{"id":84,"n":"Donaire","d":0,"o":21,"addr":"","q":"ok","osm":"Donaire House Bar","lat":37.390042,"lng":-5.990765},{"id":85,"n":"Barra Baja","d":1,"o":21,"addr":"","q":"none"},{"id":86,"n":"La Barra De Marea Viva","d":2,"o":20,"addr":"","q":"none"},{"id":87,"n":"Catalina La Barra","d":0,"o":22,"addr":"","q":"none"},{"id":88,"n":"Barajas 20 (ECI)","d":1,"o":22,"addr":"Calle Gonzalo Jiménez de Quesada, Sevilla","q":"ok","osm":"Barajas 20","lat":37.391998,"lng":-6.009712},{"id":89,"n":"Brunilda","d":3,"o":15,"addr":"","q":"ok","osm":"La Brunilda","lat":37.388325,"lng":-5.999406},{"id":90,"n":"Rinconcillo","d":0,"o":23,"addr":"Calle Gerona 40, Sevilla","q":"ok","osm":"El Rinconcillo","lat":37.393341,"lng":-5.988294},{"id":91,"n":"Palo Santo","d":1,"o":23,"addr":"","q":"ok","osm":"Palo Santo","lat":37.395059,"lng":-5.99729},{"id":92,"n":"Antojo +5","d":3,"o":16,"addr":"Calle Calatrava 44","q":"ok","osm":"Bar Antojo","lat":37.402897,"lng":-5.994873},{"id":93,"n":"El Caserio","d":0,"o":24,"addr":"Calle Acetres 7","q":"ok","osm":"Er Caserío","lat":37.391346,"lng":-5.993259},{"id":94,"n":"Eslava","d":1,"o":24,"addr":"Calle Eslava 3","q":"ok","osm":"Eslava","lat":37.397549,"lng":-5.996924},{"id":95,"n":"Milongas +2","d":3,"o":17,"addr":"Calle Luis de Morales 32, Sevilla","q":"ok","osm":"Milonga's","lat":37.383558,"lng":-5.973583},{"id":96,"n":"Soportales","d":0,"o":25,"addr":"","q":"ok","osm":"Los Soportales","lat":37.389913,"lng":-5.993267},{"id":97,"n":"El Sardinero","d":1,"o":25,"addr":"","q":"ok","osm":"Cafe Bar El Sardinero","lat":37.396968,"lng":-5.996319},{"id":98,"n":"Jaramillo","d":2,"o":21,"addr":"","q":"ok","osm":"Jaramillo Tapas","lat":37.380335,"lng":-6.043332},{"id":99,"n":"La Guasa Sevillana","d":0,"o":26,"addr":"","q":"none"},{"id":100,"n":"Ostras Y Puñales","d":1,"o":26,"addr":"","q":"none"},{"id":101,"n":"Maria Castaña","d":2,"o":22,"addr":"","q":"none"},{"id":102,"n":"Agustin","d":0,"o":27,"addr":"","q":"ok","osm":"Agustin Bar","lat":37.389543,"lng":-5.993188},{"id":103,"n":"Solito Posto","d":1,"o":27,"addr":"","q":"ok","osm":"Al Solito Posto","lat":37.397195,"lng":-5.994486},{"id":104,"n":"Chantarela","d":2,"o":23,"addr":"","q":"none"},{"id":105,"n":"Universal","d":0,"o":28,"addr":"","q":"ok","osm":"Universal People Bar","lat":37.389499,"lng":-5.992931},{"id":106,"n":"Disparate","d":1,"o":28,"addr":"","q":"ok","osm":"El Disparate","lat":37.398492,"lng":-5.994184},{"id":107,"n":"Bonanza","d":2,"o":24,"addr":"","q":"none"},{"id":108,"n":"Paco Pepe","d":0,"o":29,"addr":"","q":"ok","osm":"Paco-Pepe Bar","lat":37.389349,"lng":-5.99285},{"id":109,"n":"Al Aljibe","d":1,"o":29,"addr":"76, Sevilla","q":"ok","osm":"Al Aljibe","lat":37.398534,"lng":-5.993253},{"id":110,"n":"Alambique","d":2,"o":25,"addr":"Avenida del Jardinillo Bloque 29 Local 4, Mairena del Aljarafe","q":"ok","osm":"Taberna Alambique","lat":37.340798,"lng":-6.059024},{"id":111,"n":"Luca's City","d":0,"o":30,"addr":"Calle Francos 11  Sevilla","q":"ok","osm":"Lucas city","lat":37.389262,"lng":-5.992779},{"id":112,"n":"Lalola Y Trattoria","d":1,"o":30,"addr":"","q":"none"},{"id":113,"n":"Moana","d":2,"o":26,"addr":"","q":"ok","osm":"Moana","lat":37.341413,"lng":-6.059118},{"id":114,"n":"Habanita","d":0,"o":31,"addr":"Calle Golfo 3","q":"ok","osm":"Habanita","lat":37.390745,"lng":-5.991346},{"id":115,"n":"El Antojo","d":2,"o":27,"addr":"Avenida de la filosofía 20, local 5","q":"ok","osm":"El Antojo","lat":37.340464,"lng":-6.059492},{"id":116,"n":"Hotel Europa","d":0,"o":32,"addr":"","q":"none"},{"id":117,"n":"Macareno","d":1,"o":31,"addr":"","q":"ok","osm":"Casa Macareno","lat":37.400607,"lng":-5.988381},{"id":118,"n":"Lobo López","d":0,"o":33,"addr":"","q":"ok","osm":"Lobo López","lat":37.390063,"lng":-5.996141},{"id":119,"n":"Soto","d":1,"o":32,"addr":"","q":"none"},{"id":120,"n":"Azúa","d":2,"o":28,"addr":"","q":"none"},{"id":121,"n":"El Favorito","d":0,"o":34,"addr":"","q":"ok","osm":"El Favorito","lat":37.387795,"lng":-5.995155},{"id":122,"n":"Lola Alameda","d":1,"o":33,"addr":"","q":"aprox","lat":37.3985,"lng":-5.9935},{"id":123,"n":"Anónimo","d":2,"o":29,"addr":"","q":"none"},{"id":124,"n":"Torres Y García","d":0,"o":35,"addr":"Calle Harinas 2-4","q":"ok","osm":"Torres y García","lat":37.387439,"lng":-5.995579},{"id":125,"n":"Paquita Pucheros","d":1,"o":34,"addr":"","q":"none"},{"id":126,"n":"Sideral","d":2,"o":30,"addr":"Calle Galileo Galilei 5, Mairena del Aljarafe","q":"ok","osm":"Sideral Bar","lat":37.341578,"lng":-6.055613},{"id":127,"n":"Gorda Del Arenal","d":0,"o":36,"addr":"","q":"none"},{"id":128,"n":"La Chalá","d":1,"o":35,"addr":"","q":"ok","osm":"La Chalá","lat":37.393544,"lng":-6.001353},{"id":129,"n":"Pepe Hillo","d":0,"o":37,"addr":"","q":"ok","osm":"Pepe Hillo","lat":37.386796,"lng":-5.998787},{"id":130,"n":"Inchausti","d":1,"o":36,"addr":"","q":"none"},{"id":131,"n":"El Tenedor Del Mono","d":2,"o":31,"addr":"","q":"none"},{"id":132,"n":"Baratillo","d":0,"o":38,"addr":"","q":"ok","osm":"Baratillo","lat":37.386718,"lng":-5.997851},{"id":133,"n":"La Chunga (Marabunda)","d":1,"o":37,"addr":"","q":"none"},{"id":134,"n":"Algazara","d":2,"o":32,"addr":"","q":"none"},{"id":135,"n":"Jaime Alpresa","d":0,"o":39,"addr":"","q":"ok","osm":"Jaime Alpresa","lat":37.38664,"lng":-5.997622},{"id":136,"n":"Gorda De Los Jardines","d":1,"o":38,"addr":"","q":"none"},{"id":137,"n":"Avareo","d":2,"o":33,"addr":"","q":"none"},{"id":138,"n":"Postiguillo","d":0,"o":40,"addr":"Calle Dos de Mayo 2","q":"ok","osm":"Postiguillo","lat":37.385235,"lng":-5.995116},{"id":139,"n":"Gloria","d":1,"o":39,"addr":"Calle Marqués de Paradas, Sevilla","q":"ok","osm":"Gloria Bendita","lat":37.392879,"lng":-6.001962},{"id":140,"n":"Gorda De Las Delicias","d":0,"o":41,"addr":"Paseo de las Delicias 3","q":"ok","osm":"La Gorda de las Delicias","lat":37.382051,"lng":-5.995454},{"id":141,"n":"Casa Inquieta","d":1,"o":40,"addr":"","q":"none"},{"id":142,"n":"Los García","d":0,"o":42,"addr":"","q":"none"},{"id":143,"n":"El Patio De Cuna","d":1,"o":41,"addr":"","q":"ok","osm":"El Patio de Cuna","lat":37.390564,"lng":-5.993684},{"id":144,"n":"Castizo","d":0,"o":43,"addr":"","q":"ok","osm":"Castizo","lat":37.389022,"lng":-5.999036}];
+const DAYS=['Lunes','Martes','Miércoles','Jueves','Viernes'];
+const ZONES=['Centro','Centro','Aljarafe','Montequinto y Sevilla Este','Varios'];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const today=new Date().toISOString().slice(0,10);
+let pos=store.get('rv_pos',{}), notes=store.get('rv_notes',{}), done=store.get('rv_done_'+today,{});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const map=L.map('map',{zoomControl:true}).setView([37.3891,-5.9845],13);
+let tileErr=0,tileOk=0;
+const base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+const alt=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'});
+base.on('tileload',()=>tileOk++).on('tileerror',()=>{if(++tileErr===4&&!tileOk){map.removeLayer(base);alt.addTo(map)}}).addTo(map);
+alt.on('tileload',()=>tileOk++);
+setTimeout(()=>{if(!tileOk)$('warn').style.display='block'},6000);
+const layer=L.layerGroup().addTo(map);
+let markers={}, route=null, placing=null, meMarker=null, watchId=null;
+const coords=b=>pos[b.id]||(b.lat?[b.lat,b.lng]:null);
+function pinIcon(n,state){
+  const col=state==='done'?'#2f7d4f':state==='aprox'?'#c27a12':'#6b1530';
+  return L.divIcon({className:'',iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38],
+    html:`<div class="pin"><svg viewBox="0 0 34 44"><path d="M17 43C17 43 3 27 3 16a14 14 0 1 1 28 0c0 11-14 27-14 27z" fill="${col}" stroke="#fff" stroke-width="2"/></svg><span>${n}</span></div>`});
+}
+function gmaps(b){const c=coords(b);return c&&b.q!=='none'&&!(b.q==='aprox'&&!pos[b.id])?`https://www.google.com/maps/dir/?api=1&destination=${c[0]},${c[1]}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.n+' Sevilla')}`}
+function popup(b){
+  const st=pos[b.id]?'Ubicación corregida por ti':b.q==='aprox'?'Ubicación aproximada':b.q==='none'?'Sin ubicación':'Ubicación según OpenStreetMap';
+  return `<div class="pp"><h4>${esc(b.n)}</h4>
+  <div class="meta">${DAYS[b.d]} · ${ZONES[b.d]} · parada ${b.o}${b.addr?'<br>'+esc(b.addr):''}<br>${st}</div>
+  <div class="acts"><a class="go" href="${gmaps(b)}" target="_blank" rel="noopener">Cómo llegar</a>
+  <button class="chk ${done[b.id]?'on':''}" data-chk="${b.id}">${done[b.id]?'✓ Visitado':'Marcar visitado'}</button>
+  <button class="mv" data-mv="${b.id}">Mover chincheta</button></div>
+  <textarea data-note="${b.id}" placeholder="Notas (pedido, contacto, horario…)">${esc(notes[b.id]||'')}</textarea></div>`;
+}
+function render(){
+  const d=+$('day').value; store.set('rv_day_sel',{d,date:today});
+  layer.clearLayers(); markers={};
+  const items=BARS.filter(b=>b.d===d);
+  const placed=items.filter(b=>coords(b)), none=items.filter(b=>!coords(b));
+  const pts=[];
+  placed.forEach(b=>{
+    const c=coords(b); pts.push(c);
+    const st=done[b.id]?'done':(b.q==='aprox'&&!pos[b.id])?'aprox':'ok';
+    const m=L.marker(c,{icon:pinIcon(b.o,st),title:b.n}).bindPopup(()=>popup(b),{maxWidth:280});
+    m.addTo(layer); markers[b.id]=m;
+  });
+  if(pts.length>1){route=L.polyline(pts,{color:'#6b1530',weight:2,opacity:.35,dashArray:'4 6'}).addTo(layer)}
+  if(pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.12),{maxZoom:16});
+  const li=b=>`<li class="it ${done[b.id]?'done':''} ${coords(b)?'':'none'}" data-id="${b.id}"><span class="num">${b.o}</span><div><div class="nm">${esc(b.n)}${(b.q==='aprox'&&!pos[b.id])?'<span class="tag">aprox.</span>':''}</div><div class="sub">${coords(b)?esc(b.addr||'Ver en el mapa'):'Toca para colocarla en el mapa'}</div></div></li>`;
+  $('list').innerHTML=placed.map(li).join('');
+  $('nlist').innerHTML=none.map(li).join('');
+  $('noneh').style.display=none.length?'':'none';
+  const n=items.length,k=items.filter(b=>done[b.id]).length;
+  $('cnt').textContent=n;$('cntl').textContent=`visitas · ${k} hechas`;$('prog').style.width=(n?k/n*100:0)+'%';$('pct').textContent=n?Math.round(k/n*100)+'%':'';
+  $('sub').textContent=`${DAYS[d]} · ${ZONES[d]}`;
+}
+function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);if(ms)toast.t=setTimeout(()=>e.style.display='none',ms)}
+// day select: hoy por defecto (fin de semana → lunes)
+const wd=new Date().getDay(); const def=wd>=1&&wd<=5?wd-1:0;
+$('day').innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d}${i===def&&wd>=1&&wd<=5?' (hoy)':''}</option>`).join('');
+$('day').value=def;
+$('day').onchange=render;
+$('list').onclick=$('nlist').onclick=e=>{
+  const it=e.target.closest('li.it'); if(!it)return; const id=+it.dataset.id, b=BARS[id];
+  if(coords(b)){map.setView(coords(b),17);markers[id].openPopup();if(innerWidth<760)$('side').classList.remove('open')}
+  else startPlace(id);
+};
+function startPlace(id){placing=id;map.closePopup();toast(`Toca en el mapa dónde está «${BARS[id].n}»`,0);$('map').style.cursor='crosshair';if(innerWidth<760)$('side').classList.remove('open')}
+map.on('click',e=>{if(placing==null)return;pos[placing]=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];store.set('rv_pos',pos);const id=placing;placing=null;$('map').style.cursor='';toast('Chincheta guardada');render();markers[id]?.openPopup()});
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-chk]'); if(c){const id=+c.dataset.chk;done[id]=!done[id];if(!done[id])delete done[id];store.set('rv_done_'+today,done);render();markers[id]?.openPopup();return}
+  const m=e.target.closest('[data-mv]'); if(m){startPlace(+m.dataset.mv)}
+});
+document.addEventListener('input',e=>{const t=e.target.closest('[data-note]');if(t){notes[t.dataset.note]=t.value;store.set('rv_notes',notes)}});
+$('toggle').onclick=()=>$('side').classList.toggle('open');
+$('loc').onclick=()=>{
+  if(!navigator.geolocation){toast('Este navegador no da la ubicación');return}
+  if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;meMarker&&layer.removeLayer(meMarker);map.removeLayer(meMarker);meMarker=null;$('loc').classList.remove('on');return}
+  $('loc').classList.add('on');toast('Buscando tu ubicación…');let first=true;
+  watchId=navigator.geolocation.watchPosition(p=>{
+    const ll=[p.coords.latitude,p.coords.longitude];
+    if(!meMarker)meMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:1000}).addTo(map);else meMarker.setLatLng(ll);
+    if(first){map.setView(ll,16);first=false;toast('Siguiendo tu ubicación en directo')}
+  },err=>{toast(err.code===1?'Ubicación bloqueada: dale permiso al navegador (o ábrelo fuera de la vista previa)':'No he podido obtener tu ubicación, inténtalo otra vez',5000);$('loc').classList.remove('on');watchId=null},{enableHighAccuracy:true,maximumAge:5000});
+};
+render();
+if(navigator.geolocation)setTimeout(()=>$('loc').click(),600);
+}
+</script>
+</body>
+</html>
