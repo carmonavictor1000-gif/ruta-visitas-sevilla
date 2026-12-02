@@ -337,10 +337,10 @@ $('list').onclick=$('nlist').onclick=e=>{
   const hb=e.target.closest('[data-hist]'); if(hb){const id=+hb.dataset.hist;openHist.has(id)?openHist.delete(id):openHist.add(id);render(true);return}
   if(e.target.closest('.hist'))return;
   const it=e.target.closest('li.it'); if(!it)return; const id=+it.dataset.id, b=BY[id];
-  if(coords(b)){map.setView(coords(b),17);markers[id].openPopup();if(innerWidth<760)$('side').classList.remove('open')}
+  if(coords(b)){map.setView(coords(b),17);markers[id].openPopup();if(innerWidth<760){document.querySelector('main').classList.remove('big');setTimeout(()=>map.invalidateSize(),300)}}
   else startPlace(id);
 };
-function startPlace(id){placing=id;map.closePopup();toast(`Toca en el mapa dónde está «${BY[id].n}»`,0);$('map').style.cursor='crosshair';if(innerWidth<760)$('side').classList.remove('open')}
+function startPlace(id){placing=id;map.closePopup();toast(`Toca en el mapa dónde está «${BY[id].n}»`,0);$('map').style.cursor='crosshair';if(innerWidth<760){document.querySelector('main').classList.remove('big');setTimeout(()=>map.invalidateSize(),300)}}
 map.on('click',e=>{if(placing==null)return;pos[placing]=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];store.set('rv_pos',pos);const id=placing;placing=null;$('map').style.cursor='';toast('Chincheta guardada');render();markers[id]?.openPopup()});
 document.addEventListener('click',e=>{
   const o=e.target.closest('[data-ord]'); if(o){openOrder(+o.dataset.ord);return}
