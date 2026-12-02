@@ -335,7 +335,7 @@ function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.style.display='bl
 const wd=new Date().getDay(); const def=wd>=1&&wd<=5?wd-1:0;
 $('day').innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d}${i===def&&wd>=1&&wd<=5?' (hoy)':''}</option>`).join('');
 $('day').value=def;
-$('day').onchange=render;
+$('day').onchange=()=>render();
 $('list').onclick=$('nlist').onclick=e=>{
   {const t=e.target;const d=+$('day').value;const ids=BARS.filter(b=>b.d===d).map(b=>b.id);
     const up=t.closest('[data-up]'),dn=t.closest('[data-dn]'),pl=t.closest('[data-pl]'),dl=t.closest('[data-del]');
