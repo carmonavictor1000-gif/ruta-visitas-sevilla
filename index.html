@@ -99,7 +99,8 @@ h3{font:600 13px Inter;color:var(--mut);margin:14px 14px 4px}
 .ectl button,.ectl select{min-height:36px;border-radius:8px;font:600 13px Inter;padding:0 10px;cursor:pointer;background:#f3ecee;color:var(--ink);border:0}
 .ectl .mv2{width:40px;padding:0;font-size:17px}
 .ectl .del{background:#fdecec;color:#b3261e}.ectl .del.sure{background:#b3261e;color:#fff}
-body.editing li.it{cursor:default}
+body:not(.editing) .ectl,body:not(.editing) #addf{display:none}
+.sum .ebtn{min-height:38px;padding:0 12px;flex:none}
 li.it>div{flex:1;min-width:0}
 .hbtn{margin-top:6px;background:#f3ecee;color:var(--vino);font:600 13px Inter;min-height:34px;padding:0 10px;border-radius:8px;cursor:pointer}
 .hbtn.on{background:var(--vino);color:#fff}
@@ -137,7 +138,7 @@ li.it>div{flex:1;min-width:0}
 </header>
 <main>
   <aside id="side">
-    <div class="sum"><div><b id="cnt">0</b> <span class="sub" id="cntl">visitas</span></div><div class="bar"><i id="prog" style="width:0"></i></div><span class="sub" id="pct"></span></div>
+    <div class="sum"><button id="edit" class="ebtn" type="button">✎ Editar</button><div><b id="cnt">0</b> <span class="sub" id="cntl">visitas</span></div><div class="bar"><i id="prog" style="width:0"></i></div><span class="sub" id="pct"></span></div>
     <form id="addf" class="addf"><input id="an" placeholder="Nuevo cliente para este día" required><button class="b1">+ Añadir</button><input id="aa" placeholder="Dirección (opcional)"></form>
     <ol id="list"></ol>
     <h3 id="noneh">Sin ubicar en el mapa</h3>
@@ -366,6 +367,7 @@ $('list').addEventListener('change',onDay);$('nlist').addEventListener('change',
 $('addf').addEventListener('submit',e=>{e.preventDefault();const n=$('an').value.trim();if(!n)return;const d=+$('day').value;
   const id=Date.now();ED.add.push({id,n,d,addr:$('aa').value.trim(),q:'none',o:999});const ids=BARS.filter(b=>b.d===d).map(b=>b.id);ED.order[d]=[...ids,id];saveED();
   $('an').value='';$('aa').value='';render(true);toast(`«${n}» añadido. Pulsa «Ubicar» para ponerlo en el mapa`,4000)});
+$('edit').onclick=()=>{editing=!editing;document.body.classList.toggle('editing',editing);$('edit').classList.toggle('on',editing);$('edit').textContent=editing?'✓ Hecho':'✎ Editar';if(editing&&innerWidth<760){document.querySelector('main').classList.add('big');setTimeout(()=>map.invalidateSize(),300)}};
 render();
 if(navigator.geolocation)setTimeout(()=>$('loc').click(),600);
 }
