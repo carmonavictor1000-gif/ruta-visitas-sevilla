@@ -173,10 +173,10 @@ function line(p){
   return `<li class="pr ${q?'in':''}" data-p="${p.id}"><div><div class="pn">${esc(p.n)}${p.pr?`<span class="promo">${esc(p.pr)}</span>`:''}</div><div class="ps">${meta}</div></div>
   <div class="pp2">${price}<div class="ps">/${p.unit==='ud'?'ud':'bot'}</div></div>
   <div class="ctl"><span class="seg"><button data-t="caja" class="${t==='caja'?'on':''}">Cajas</button><button data-t="bot" class="${t==='bot'?'on':''}">${uLabel(p)}</button></span>
-  ${p.u?'':`<label class="dto usz" title="Botellas por caja">x<input data-usz inputmode="numeric" value="${usz[p.id]||''}" placeholder="?" aria-label="Botellas por caja">bot/caja</label>`}<label class="dto">Dto <input data-dto inputmode="decimal" value="${it&&it.d?it.d:''}" placeholder="0" aria-label="Descuento %">%</label><label class="dto b0c" title="Botellas a coste 0, aparte del pedido">B0C <input data-b0c inputmode="numeric" value="${it&&it.b0c?it.b0c:''}" placeholder="0" aria-label="Botellas a coste 0">bot</label><span class="stp"><button data-d="-1" aria-label="Menos">−</button><input inputmode="numeric" value="${q||''}" placeholder="0" aria-label="Cantidad"><button data-d="1" aria-label="Más">+</button></span></div><div class="net">${netTxt(p,it)}</div></li>`;
+  ${p.u?'':`<label class="dto usz" title="Botellas por caja">x<input data-usz inputmode="numeric" value="${usz[p.id]||''}" placeholder="?" aria-label="Botellas por caja">bot/caja</label>`}<label class="dto">Dto <input data-dto inputmode="decimal" value="${it&&it.d?it.d:''}" placeholder="0" aria-label="Descuento %">%</label><label class="dto b0c" title="Botellas sin cargo, aparte del pedido">S/C <input data-b0c inputmode="numeric" value="${it&&it.b0c?it.b0c:''}" placeholder="0" aria-label="Botellas sin cargo">bot</label><span class="stp"><button data-d="-1" aria-label="Menos">−</button><input inputmode="numeric" value="${q||''}" placeholder="0" aria-label="Cantidad"><button data-d="1" aria-label="Más">+</button></span></div><div class="net">${netTxt(p,it)}</div></li>`;
 }
 function netTxt(p,it){if(!it)return '';const u=p.p*(1-(it.d||0)/100);const n=it.t==='caja'?(U(p)?it.q*U(p):null):it.q;
-  return `${it.d?`Neto ${fmt(u)}/${p.unit==='ud'?'ud':'bot'} (−${pc(it.d)}%) · `:''}${n!=null?'Línea '+fmt(n*u):'Indica botellas por caja para calcular'}${it.b0c?` · +${it.b0c} bot. coste 0`:''}`}
+  return `${it.d?`Neto ${fmt(u)}/${p.unit==='ud'?'ud':'bot'} (−${pc(it.d)}%) · `:''}${n!=null?'Línea '+fmt(n*u):'Indica botellas por caja para calcular'}${it.b0c?` · +${it.b0c} bot. S/C`:''}`}
 function drawList(){
   const toks=norm($('q').value).split(/\s+/).filter(Boolean);
   let res=CAT.filter(p=>(!onlyIn||draft[p.id])&&toks.every(t=>p.s.includes(' '+t)));
@@ -191,14 +191,14 @@ function totals(){
   let lines=0,caj=0,bot=0,eur=0,unk=0,free=0;
   for(const [pid,it] of Object.entries(draft)){const p=CAT[pid];lines++;const pu=p.p*(1-(it.d||0)/100);free+=it.b0c||0;
     if(it.t==='caja'){caj+=it.q;if(U(p))eur+=it.q*U(p)*pu;else unk++}else{bot+=it.q;eur+=it.q*pu}}
-  $('tot').innerHTML=lines?`<b>${lines} producto${lines>1?'s':''} · ${caj?caj+' caj. ':''}${bot?bot+' bot/ud ':''}${free?'+ '+free+' B0C':''}</b>Total ≈ ${fmt(eur)} sin IVA, con descuentos${unk?` · ${unk} sin botellas/caja, no sumado${unk>1?'s':''}`:''}`:'<b>Pedido vacío</b>Busca un producto y pulsa +';
+  $('tot').innerHTML=lines?`<b>${lines} producto${lines>1?'s':''} · ${caj?caj+' caj. ':''}${bot?bot+' bot/ud ':''}${free?'+ '+free+' S/C':''}</b>Total ≈ ${fmt(eur)} sin IVA, con descuentos${unk?` · ${unk} sin botellas/caja, no sumado${unk>1?'s':''}`:''}`:'<b>Pedido vacío</b>Busca un producto y pulsa +';
   $('wa').href='https://wa.me/?text='+encodeURIComponent(orderText());
 }
 function orderText(){
   const b=BARS[cur]; if(!b)return '';
   const L=[`Pedido · ${b.n} · ${new Date().toLocaleDateString('es-ES')}`];
   for(const [pid,it] of Object.entries(draft)){const p=CAT[pid];
-    L.push(`- ${it.q} ${it.t==='caja'?(it.q>1?'cajas':'caja'):(p.unit==='ud'?'ud.':(it.q>1?'botellas':'botella'))} ${p.n}${p.f&&!p.f.startsWith('ref')?' '+p.f:''}${p.y?' '+p.y:''} (${p.b}${p.f.startsWith('ref')?' '+p.f:''})${it.d?` · dto ${pc(it.d)}%`:''}${it.b0c?` · + ${it.b0c} bot. coste 0 (B0C)`:''}`)}
+    L.push(`- ${it.q} ${it.t==='caja'?(it.q>1?'cajas':'caja'):(p.unit==='ud'?'ud.':(it.q>1?'botellas':'botella'))} ${p.n}${p.f&&!p.f.startsWith('ref')?' '+p.f:''}${p.y?' '+p.y:''} (${p.b}${p.f.startsWith('ref')?' '+p.f:''})${it.d?` · dto ${pc(it.d)}%`:''}${it.b0c?` · + ${it.b0c} bot. S/C (sin cargo)`:''}`)}
   return L.join('\n');
 }
 function setQ(pid,q,t){
