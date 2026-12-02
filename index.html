@@ -310,7 +310,7 @@ function popup(b){
 function render(keep){
   const d=+$('day').value; store.set('rv_day_sel',{d,date:today});
   layer.clearLayers(); markers={};
-  const items=BARS.filter(b=>b.d===d);
+  const items=BARS.filter(b=>b.d===d).sort((a,b)=>a.o-b.o);
   const placed=items.filter(b=>coords(b)), none=items.filter(b=>!coords(b));
   const pts=[];
   placed.forEach(b=>{
@@ -319,13 +319,13 @@ function render(keep){
     const m=L.marker(c,{icon:pinIcon(b.o,st),title:b.n}).bindPopup(()=>popup(b),{maxWidth:280});
     m.addTo(layer); markers[b.id]=m;
   });
-  if(pts.length>1){route=L.polyline(pts,{color:'#6b1530',weight:2,opacity:.35,dashArray:'4 6'}).addTo(layer)}
+  if(pts.length>1){route=L.polyline(pts,{color:'#6b1530',weight:3,opacity:.75,dashArray:'8 8',lineCap:'round'}).addTo(layer)}
   map.invalidateSize();
   if(pts.length&&!keep) map.fitBounds(L.latLngBounds(pts).pad(0.12),{maxZoom:16});
   const li=b=>`<li class="it ${done[b.id]?'done':''} ${coords(b)?'':'none'}" data-id="${b.id}"><span class="num">${b.o}</span><div><div class="nm">${((ED.code||{})[b.id]||b.code)?`<span class="sub">${esc((ED.code||{})[b.id]||b.code)}</span> `:''}${esc(b.n)}${(b.q==='aprox'&&!pos[b.id])?'<span class="tag">aprox.</span>':''}</div><div class="sub">${ordLines(b.id)?`<span class="oi">Pedido: ${ordLines(b.id)} prod.</span> · `:''}${coords(b)?esc(b.addr||'Ver en el mapa'):'Toca para colocarla en el mapa'}</div>${barOrders(b.id).length?`<button class="hbtn ${openHist.has(b.id)?'on':''}" data-hist="${b.id}">Historial · ${barOrders(b.id).length} pedido${barOrders(b.id).length>1?'s':''} · último ${new Date(barOrders(b.id)[0].date+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})}</button>${openHist.has(b.id)?`<div class="hist">${histHTML(b.id)}</div>`:''}`:''}<div class="ectl"><button class="mv2" data-up="${b.id}" aria-label="Subir">↑</button><button class="mv2" data-dn="${b.id}" aria-label="Bajar">↓</button><select data-dd="${b.id}" aria-label="Día">${DAYS.map((x,j)=>`<option value="${j}" ${j===b.d?'selected':''}>${x}</option>`).join('')}</select><input class="code" data-code="${b.id}" value="${esc((ED.code||{})[b.id]||b.code||'')}" placeholder="Código" inputmode="numeric" aria-label="Código de cliente"><button data-pl="${b.id}">${coords(b)?'Mover':'Ubicar'}</button><button class="del" data-del="${b.id}">Eliminar</button></div></div></li>`;
-  $('list').innerHTML=placed.map(li).join('');
-  $('nlist').innerHTML=none.map(li).join('');
-  $('noneh').style.display=none.length?'':'none';
+  $('list').innerHTML=items.map(li).join('');
+  $('nlist').innerHTML='';
+  $('noneh').style.display='none';
   const n=items.length,k=items.filter(b=>done[b.id]).length;
   $('cnt').textContent=n;$('cntl').textContent=`visitas · ${k} hechas`;$('prog').style.width=(n?k/n*100:0)+'%';$('pct').textContent=n?Math.round(k/n*100)+'%':'';
   $('sub').textContent=`${DAYS[d]} · ${ZONES[d]}`;
@@ -339,7 +339,7 @@ $('day').onchange=render;
 $('list').onclick=$('nlist').onclick=e=>{
   {const t=e.target;const d=+$('day').value;const ids=BARS.filter(b=>b.d===d).map(b=>b.id);
     const up=t.closest('[data-up]'),dn=t.closest('[data-dn]'),pl=t.closest('[data-pl]'),dl=t.closest('[data-del]');
-    if(up||dn){const id=+(up||dn).dataset[up?'up':'dn'];const grp=ids.filter(x=>!!coords(BY[x])===!!coords(BY[id]));const g=grp.indexOf(id)+(up?-1:1);if(g<0||g>=grp.length)return;const i=ids.indexOf(id),j=ids.indexOf(grp[g]);[ids[i],ids[j]]=[ids[j],ids[i]];ED.order[d]=ids;saveED();render(true);return}
+    if(up||dn){const id=+(up||dn).dataset[up?'up':'dn'];const grp=ids;const g=grp.indexOf(id)+(up?-1:1);if(g<0||g>=grp.length)return;const i=ids.indexOf(id),j=ids.indexOf(grp[g]);[ids[i],ids[j]]=[ids[j],ids[i]];ED.order[d]=ids;saveED();render(true);return}
     if(pl){startPlace(+pl.dataset.pl);return}
     if(dl){const id=+dl.dataset.del;if(!dl.classList.contains('sure')){dl.classList.add('sure');dl.textContent='¿Seguro?';setTimeout(()=>{if(dl.isConnected){dl.classList.remove('sure');dl.textContent='Eliminar'}},3000);return}
       const n=BY[id].n;ED.del.push(id);ED.order[d]=ids.filter(x=>x!==id);saveED();render(true);toast(`«${n}» eliminado`);return}
