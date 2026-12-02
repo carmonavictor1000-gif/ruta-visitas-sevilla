@@ -89,6 +89,15 @@ h3{font:600 13px Inter;color:var(--mut);margin:14px 14px 4px}
 .shf button,.shf a{min-height:44px;padding:0 16px;border-radius:10px;font:600 15px Inter;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .b1{background:var(--vino);color:#fff}.b2{background:#25d366;color:#fff}.b3{background:#f3ecee;color:var(--ink)}
 .oi{color:var(--ok);font-weight:600}
+li.it>div{flex:1;min-width:0}
+.hbtn{margin-top:6px;background:#f3ecee;color:var(--vino);font:600 13px Inter;min-height:34px;padding:0 10px;border-radius:8px;cursor:pointer}
+.hbtn.on{background:var(--vino);color:#fff}
+.hist{margin-top:8px;border-left:3px solid var(--line);padding-left:10px}
+.ho{margin:0 0 10px}.ho h5{margin:0 0 3px;font:600 13px Inter;color:var(--ink);display:flex;justify-content:space-between;gap:8px}
+.ho h5 span{color:var(--vino);white-space:nowrap}
+.ho ul{margin:0;padding:0;list-style:none;font-size:12.5px;color:var(--mut);line-height:1.45}
+.hsum{font-size:12.5px;color:var(--ink);margin-bottom:8px}
+.last{color:#5b6f8a!important}
 .dto{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--warn);border-radius:10px;padding:0 8px;background:#fffaf2;font-size:14px;color:var(--warn);font-weight:600;min-height:41px}
 .dto input{width:44px;border:0;background:none;font:600 16px Inter;text-align:right;color:var(--ink)}
 .pr:not(.in) .dto{display:none}
@@ -156,10 +165,20 @@ const SYN=[[/\bczas?\b\.?/,'crianza'],[/\brvas?\b\.?/,'reserva'],[/\bg\.? ?rva/,
 CAT.forEach(p=>{let s=norm([p.n,p.b,p.f,p.y,p.f.replace(' cl','cl')].join(' '));SYN.forEach(([r,w])=>{if(r.test(s))s+=' '+w});p.s=' '+s.replace(/[^a-z0-9.,/+ ]/g,' ')});
 function ordLines(id){const o=orders[okey(id)];return o?Object.keys(o.items).length:0}
 function ordSummary(id){const n=ordLines(id);return n?`<div class="ordinfo">Pedido de hoy: ${n} producto${n>1?'s':''}</div>`:''}
+function barOrders(id){return Object.entries(orders).filter(([k])=>k.endsWith('_'+id)).map(([k,o])=>({date:k.split('_')[0],o})).sort((a,b)=>b.date.localeCompare(a.date))}
+function snap(pid,it){const p=CAT[pid];return {n:it.n||(p&&p.n)||'Producto',b:it.b||(p&&p.b)||'',f:it.f!==undefined?it.f:(p?p.f:''),y:it.y!==undefined?it.y:(p?p.y:''),p:it.p!==undefined?it.p:(p?p.p:0),u:it.u!==undefined?it.u:(p?U(p):0),unit:it.unit||(p&&p.unit)||''}}
+function itTxt(pid,it){const s=snap(pid,it);return `${it.q} ${it.t==='caja'?(it.q>1?'cajas':'caja'):(s.unit==='ud'?'ud.':(it.q>1?'bot.':'bot.'))} ${s.n}${s.f&&!s.f.startsWith('ref')?' '+s.f:''}${s.y?' '+s.y:''}${it.d?` · dto ${pc(it.d)}%`:''}${it.b0c?` · +${it.b0c} S/C`:''}`}
+function oTotal(o){let e=0;for(const [pid,it] of Object.entries(o.items)){const s=snap(pid,it);const pu=s.p*(1-(it.d||0)/100);if(it.t==='caja'){if(s.u)e+=it.q*s.u*pu}else e+=it.q*pu}return e}
+const fdate=d=>new Date(d+'T12:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+function histHTML(id){const L=barOrders(id);if(!L.length)return '';const tot=L.reduce((a,x)=>a+oTotal(x.o),0);
+  return `<div class="hsum">${L.length} pedido${L.length>1?'s':''} · ${fmt(tot)} en total (aprox., sin IVA)</div>`+L.map(x=>`<div class="ho"><h5>${esc(fdate(x.date))}<span>${fmt(oTotal(x.o))}</span></h5><ul>${Object.entries(x.o.items).map(([pid,it])=>`<li>${esc(itTxt(pid,it))}</li>`).join('')}</ul></div>`).join('')}
+let openHist=new Set();
+let lastBy={};
 let cur=null, draft={}, onlyIn=false, qtimer=null;
 const uLabel=p=>p.unit==='ud'?'Ud':'Bot';
 function openOrder(id){
   cur=id; draft=JSON.parse(JSON.stringify((orders[okey(id)]||{}).items||{}));
+  lastBy={};barOrders(id).filter(x=>x.date!==today).forEach(x=>{for(const [pid,it] of Object.entries(x.o.items))if(!lastBy[pid])lastBy[pid]={date:x.date,it}});
   $('shSub').textContent=BARS[id].n+' · '+new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
   $('q').value=''; onlyIn=Object.keys(draft).length>0; $('onlyIn').classList.toggle('on',onlyIn);
   $('sheet').classList.add('open'); map.closePopup(); drawList(); totals();
@@ -170,7 +189,7 @@ function line(p){
   const it=draft[p.id]; const q=it?it.q:0; const t=it?it.t:'caja';
   const meta=[p.b,p.f,p.y,U(p)?(U(p)+' '+(p.unit==='ud'?'ud':'bot')+'/caja'):''].filter(Boolean).map(esc).join(' · ');
   const price=p.pf?`<s>${fmt(p.p)}</s>${fmt(p.pf)}`:fmt(p.p);
-  return `<li class="pr ${q?'in':''}" data-p="${p.id}"><div><div class="pn">${esc(p.n)}${p.pr?`<span class="promo">${esc(p.pr)}</span>`:''}</div><div class="ps">${meta}</div></div>
+  return `<li class="pr ${q?'in':''}" data-p="${p.id}"><div><div class="pn">${esc(p.n)}${p.pr?`<span class="promo">${esc(p.pr)}</span>`:''}</div><div class="ps">${meta}</div>${lastBy[p.id]?`<div class="ps last">Última vez (${new Date(lastBy[p.id].date+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})}): ${esc(itTxt(p.id,lastBy[p.id].it))}</div>`:''}</div>
   <div class="pp2">${price}<div class="ps">/${p.unit==='ud'?'ud':'bot'}</div></div>
   <div class="ctl"><span class="seg"><button data-t="caja" class="${t==='caja'?'on':''}">Cajas</button><button data-t="bot" class="${t==='bot'?'on':''}">${uLabel(p)}</button></span>
   ${p.u?'':`<label class="dto usz" title="Botellas por caja">x<input data-usz inputmode="numeric" value="${usz[p.id]||''}" placeholder="?" aria-label="Botellas por caja">bot/caja</label>`}<label class="dto">Dto <input data-dto inputmode="decimal" value="${it&&it.d?it.d:''}" placeholder="0" aria-label="Descuento %">%</label><label class="dto b0c" title="Botellas sin cargo, aparte del pedido">S/C <input data-b0c inputmode="numeric" value="${it&&it.b0c?it.b0c:''}" placeholder="0" aria-label="Botellas sin cargo">bot</label><span class="stp"><button data-d="-1" aria-label="Menos">−</button><input inputmode="numeric" value="${q||''}" placeholder="0" aria-label="Cantidad"><button data-d="1" aria-label="Más">+</button></span></div><div class="net">${netTxt(p,it)}</div></li>`;
@@ -222,7 +241,7 @@ $('plist').addEventListener('input',e=>{const li=e.target.closest('[data-p]');if
   setQ(pid,e.target.value,li.querySelector('[data-t].on').dataset.t)});
 $('q').addEventListener('input',()=>{clearTimeout(qtimer);qtimer=setTimeout(()=>{if(onlyIn&&$('q').value){onlyIn=false;$('onlyIn').classList.remove('on')}drawList()},120)});
 $('onlyIn').onclick=()=>{onlyIn=!onlyIn;$('onlyIn').classList.toggle('on',onlyIn);drawList()};
-$('save').onclick=()=>{const id=cur;disc[id]=disc[id]||{};for(const [pid,it] of Object.entries(draft)){if(it.d)disc[id][pid]=it.d;else delete disc[id][pid]}store.set('rv_disc',disc);if(Object.keys(draft).length)orders[okey(id)]={items:draft,ts:Date.now()};else delete orders[okey(id)];store.set('rv_orders',orders);closeOrder();render();toast(Object.keys(draft).length?'Pedido guardado':'Pedido vacío, no se ha guardado');markers[id]?.openPopup()};
+$('save').onclick=()=>{const id=cur;for(const [pid,it] of Object.entries(draft)){const p=CAT[pid];if(p)Object.assign(it,{n:p.n,b:p.b,f:p.f,y:p.y,p:p.p,u:U(p),unit:p.unit||''})}disc[id]=disc[id]||{};for(const [pid,it] of Object.entries(draft)){if(it.d)disc[id][pid]=it.d;else delete disc[id][pid]}store.set('rv_disc',disc);if(Object.keys(draft).length)orders[okey(id)]={items:draft,ts:Date.now()};else delete orders[okey(id)];store.set('rv_orders',orders);closeOrder();render();toast(Object.keys(draft).length?'Pedido guardado':'Pedido vacío, no se ha guardado');markers[id]?.openPopup()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(orderText());toast('Pedido copiado')}catch(e){toast('No se pudo copiar')}};
 $('shClose').onclick=()=>{if(JSON.stringify(draft)!==JSON.stringify((orders[okey(cur)]||{}).items||{})){if(!$('shClose').dataset.warn){$('shClose').dataset.warn=1;$('shClose').textContent='¿Salir sin guardar?';setTimeout(()=>{$('shClose').textContent='Cerrar';delete $('shClose').dataset.warn},3000);return}}delete $('shClose').dataset.warn;$('shClose').textContent='Cerrar';closeOrder()};
 
@@ -251,7 +270,7 @@ function popup(b){
   <button class="mv" data-mv="${b.id}">Mover chincheta</button></div>
   <textarea data-note="${b.id}" placeholder="Notas (contacto, horario…)">${esc(notes[b.id]||'')}</textarea></div>`;
 }
-function render(){
+function render(keep){
   const d=+$('day').value; store.set('rv_day_sel',{d,date:today});
   layer.clearLayers(); markers={};
   const items=BARS.filter(b=>b.d===d);
@@ -264,8 +283,8 @@ function render(){
     m.addTo(layer); markers[b.id]=m;
   });
   if(pts.length>1){route=L.polyline(pts,{color:'#6b1530',weight:2,opacity:.35,dashArray:'4 6'}).addTo(layer)}
-  if(pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.12),{maxZoom:16});
-  const li=b=>`<li class="it ${done[b.id]?'done':''} ${coords(b)?'':'none'}" data-id="${b.id}"><span class="num">${b.o}</span><div><div class="nm">${esc(b.n)}${(b.q==='aprox'&&!pos[b.id])?'<span class="tag">aprox.</span>':''}</div><div class="sub">${ordLines(b.id)?`<span class="oi">Pedido: ${ordLines(b.id)} prod.</span> · `:''}${coords(b)?esc(b.addr||'Ver en el mapa'):'Toca para colocarla en el mapa'}</div></div></li>`;
+  if(pts.length&&!keep) map.fitBounds(L.latLngBounds(pts).pad(0.12),{maxZoom:16});
+  const li=b=>`<li class="it ${done[b.id]?'done':''} ${coords(b)?'':'none'}" data-id="${b.id}"><span class="num">${b.o}</span><div><div class="nm">${esc(b.n)}${(b.q==='aprox'&&!pos[b.id])?'<span class="tag">aprox.</span>':''}</div><div class="sub">${ordLines(b.id)?`<span class="oi">Pedido: ${ordLines(b.id)} prod.</span> · `:''}${coords(b)?esc(b.addr||'Ver en el mapa'):'Toca para colocarla en el mapa'}</div>${barOrders(b.id).length?`<button class="hbtn ${openHist.has(b.id)?'on':''}" data-hist="${b.id}">Historial · ${barOrders(b.id).length} pedido${barOrders(b.id).length>1?'s':''} · último ${new Date(barOrders(b.id)[0].date+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})}</button>${openHist.has(b.id)?`<div class="hist">${histHTML(b.id)}</div>`:''}`:''}</div></li>`;
   $('list').innerHTML=placed.map(li).join('');
   $('nlist').innerHTML=none.map(li).join('');
   $('noneh').style.display=none.length?'':'none';
@@ -280,6 +299,8 @@ $('day').innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d}${i===def&&wd>=1&&w
 $('day').value=def;
 $('day').onchange=render;
 $('list').onclick=$('nlist').onclick=e=>{
+  const hb=e.target.closest('[data-hist]'); if(hb){const id=+hb.dataset.hist;openHist.has(id)?openHist.delete(id):openHist.add(id);render(true);return}
+  if(e.target.closest('.hist'))return;
   const it=e.target.closest('li.it'); if(!it)return; const id=+it.dataset.id, b=BARS[id];
   if(coords(b)){map.setView(coords(b),17);markers[id].openPopup();if(innerWidth<760)$('side').classList.remove('open')}
   else startPlace(id);
