@@ -3,143 +3,342 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#6b1530">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Visitas">
 <title>Ruta de visitas · Sevilla</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--vino:#6b1530;--vino2:#8e2242;--uva:#3b0d1c;--crema:#fbf6f1;--ink:#1f1418;--mut:#7a6a70;--ok:#2f7d4f;--warn:#c27a12;--line:#eadfe2}
+:root{
+  --font:Nunito,"SF Pro Rounded",ui-rounded,system-ui,-apple-system,sans-serif;
+  /* marca */
+  --vino:#8a1c40;--vino-700:#6a1230;--vino-50:#fbf2f5;--vino-100:#f5e1e8;--vino-200:#ecc6d3;--uva:#24131a;
+  --grad:linear-gradient(135deg,#a52a52 0%,#7a1636 55%,#5a0f28 100%);
+  /* neutros */
+  --bg:#f4f2f3;--surface:#fff;--ink:#1f1a1c;--ink-2:#4b4246;--mut:#8a7f83;--line:#ece7e9;--line-soft:#f5f2f3;
+  /* estados */
+  --ok:#1f9d63;--ok-50:#e9f8f0;--ok-200:#b6e6cd;--warn:#c27400;--warn-50:#fff6e5;--warn-200:#f5d9a3;--danger:#d93a3a;--danger-50:#fdeeee;--info:#4b6bb0;
+  /* forma */
+  --r-sm:10px;--r:14px;--r-lg:20px;--r-xl:24px;--r-pill:999px;
+  --sh-1:0 1px 2px rgb(31 26 28/.05),0 2px 8px rgb(31 26 28/.05);
+  --sh-2:0 18px 40px -12px rgb(31 26 28/.28),0 4px 12px rgb(31 26 28/.06);
+  --focus:0 0 0 4px rgb(138 28 64/.18);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --crema:var(--bg);
+}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;font:15px/1.45 Inter,system-ui,sans-serif;color:var(--ink);background:var(--crema)}
+html,body{margin:0;height:100%;font:500 15px/1.45 var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+input,textarea,select,button{font-family:var(--font)}
 #app{display:grid;grid-template-rows:auto 1fr;height:100dvh}
-header{background:var(--vino);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 10px #0003;z-index:1000}
-header h1{font:600 20px/1.1 Fraunces,Georgia,serif;margin:0;flex:1 1 auto;letter-spacing:.2px}
-header h1 small{display:block;font:500 12px Inter,sans-serif;opacity:.8;margin-top:2px}
-select,button{font:inherit;font-size:16px;border-radius:10px;border:0;min-height:42px}
-#day{background:#fff;color:var(--vino);font-weight:600;padding:0 12px;cursor:pointer}
-.btn{background:#ffffff1f;color:#fff;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.btn:hover{background:#ffffff33}.btn.on{background:#fff;color:var(--vino)}
-main{position:relative;display:grid;grid-template-columns:340px 1fr;min-height:0}
-#map{height:100%;min-height:0}
-aside{background:#fff;border-right:1px solid var(--line);overflow:auto;min-height:0}
-.sum{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;position:sticky;top:0;background:#fff;z-index:2}
-.sum b{font:600 26px Fraunces,serif;color:var(--vino)}
-.bar{height:6px;background:var(--line);border-radius:3px;flex:1;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
-ol{list-style:none;margin:0;padding:0}
-li.it{display:flex;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid #f3ecee;cursor:pointer}
-li.it:hover{background:#fbf3f5}
-.num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--vino);color:#fff;display:grid;place-items:center;font-weight:600;font-size:13px}
-li.done .num{background:var(--ok)} li.done .nm{text-decoration:line-through;color:var(--mut)}
-li.none .num{background:#bbb}
-.nm{font-weight:600}.sub{font-size:12.5px;color:var(--mut)}
-.tag{font-size:11px;padding:1px 6px;border-radius:6px;background:#fff3df;color:var(--warn);margin-left:4px;white-space:nowrap}
-h3{font:600 13px Inter;color:var(--mut);margin:14px 14px 4px}
-/* pins */
-.pin{width:34px;height:44px;position:relative}
-.pin svg{position:absolute;inset:0;filter:drop-shadow(0 2px 2px #0005)}
-.pin span{position:absolute;top:7px;left:0;width:34px;text-align:center;color:#fff;font:600 12px Inter}
-.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e833}
-.leaflet-popup-content-wrapper{border-radius:14px}
-.leaflet-popup-content{margin:12px 14px;min-width:210px;font:14px/1.4 Inter,sans-serif}
-.pp h4{margin:0 0 2px;font:600 17px Fraunces,serif;color:var(--vino)}
-.pp .meta{color:var(--mut);font-size:12.5px;margin-bottom:8px}
-.pp .acts{display:flex;gap:6px;flex-wrap:wrap}
-.pp a,.pp button{font-size:13px;min-height:34px;padding:0 10px;border-radius:8px;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
-.pp a.go{background:var(--vino);color:#fff}.pp button.chk{background:#eef6f1;color:var(--ok);border:1px solid #cfe6d8}
+svg.i{width:19px;height:19px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:none;box-shadow:var(--focus)}
+select,button{font-size:15px;font-weight:700;border-radius:var(--r-pill);border:0;min-height:42px;transition:background-color .2s,color .2s,box-shadow .2s,transform .1s}
+button{cursor:pointer}
+button:active{transform:scale(.97)}
+
+/* ---------- cabecera ---------- */
+header{background:rgb(255 255 255/.92);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);color:var(--ink);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);z-index:1000}
+.brand{display:flex;align-items:center;gap:12px;flex:1 1 auto;min-width:0}
+.logo{width:40px;height:40px;border-radius:13px;background:var(--grad);display:grid;place-items:center;flex:none;box-shadow:0 6px 14px -4px rgb(138 28 64/.5)}
+.logo svg{width:21px;height:21px;stroke:#fff}
+header h1{font:800 19px/1.1 var(--font);margin:0;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 small{display:block;font:600 12.5px/1.2 var(--font);color:var(--mut);margin-top:3px}
+#day{appearance:none;-webkit-appearance:none;background:var(--vino-50) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a1c40' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/15px;color:var(--vino);font-weight:800;padding:0 36px 0 16px;font-size:15.5px;box-shadow:inset 0 0 0 1.5px var(--vino-100)}
+#day:hover{background-color:var(--vino-100)}
+.btn{background:var(--line-soft);color:var(--ink-2);padding:0 15px;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{background:var(--line)}
+.btn.on{background:#e8f0fe;color:#1a5fd0}
+.btn.on .dot{background:#1a73e8;box-shadow:0 0 0 4px rgb(26 115 232/.22)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none;transition:box-shadow .2s}
+
+/* ---------- layout ---------- */
+main{position:relative;display:grid;grid-template-columns:380px 1fr;min-height:0;gap:0;background:var(--bg)}
+#map{height:100%;min-height:0;background:#e8e4e2}
+aside{background:var(--bg);overflow:auto;min-height:0;scrollbar-width:thin;padding:0 0 16px;border-right:1px solid var(--line)}
+
+/* resumen del día */
+.sum{margin:12px 12px 8px;padding:16px 16px 14px;border-radius:var(--r-lg);display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"cnt cnt edit" "bar bar pct";gap:12px;align-items:center;position:sticky;top:12px;background:var(--surface);box-shadow:var(--sh-1);z-index:2}
+.sum .cntw{grid-area:cnt;display:flex;align-items:baseline;gap:7px}
+.sum #edit{grid-area:edit}
+.sum .bar{grid-area:bar}
+.sum #pct{grid-area:pct;font-weight:800;color:var(--ok);font-variant-numeric:tabular-nums;font-size:13px}
+.sum b{font:900 32px/1 var(--font);color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.bar{height:10px;background:var(--line-soft);border-radius:var(--r-pill);flex:1;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#3cc489,var(--ok));border-radius:inherit;transition:width .5s var(--ease)}
+
+/* lista de paradas */
+ol{list-style:none;margin:0;padding:0 12px}
+li.it{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;margin:0 0 8px;background:var(--surface);border-radius:var(--r);box-shadow:var(--sh-1);cursor:pointer;border:1.5px solid transparent;transition:border-color .2s,transform .2s var(--ease),box-shadow .2s}
+li.it:hover{border-color:var(--vino-200);transform:translateY(-1px);box-shadow:0 6px 18px -8px rgb(31 26 28/.18)}
+li.it>div{flex:1;min-width:0}
+.num{flex:none;width:32px;height:32px;border-radius:11px;background:var(--vino-50);color:var(--vino);display:grid;place-items:center;font-weight:800;font-size:13.5px;font-variant-numeric:tabular-nums}
+li.done{background:#fbfefc}
+li.done .num{background:var(--ok);color:#fff}
+li.done .nm{text-decoration:line-through;text-decoration-color:rgb(138 127 131/.6);color:var(--mut)}
+li.none .num{background:var(--line-soft);color:var(--mut)}
+.nm{font-weight:800;line-height:1.3;color:var(--ink);font-size:15.5px}
+.nm .sub{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink-2);background:var(--line-soft);padding:1px 8px;border-radius:var(--r-pill);font-size:11.5px;margin-right:3px}
+.sub{font-size:13px;color:var(--mut);margin-top:2px;font-weight:600}
+.tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:var(--r-pill);background:var(--warn-50);color:var(--warn);margin-left:6px;white-space:nowrap;vertical-align:1px}
+h3{font:800 12px var(--font);color:var(--mut);margin:16px 24px 8px;text-transform:uppercase;letter-spacing:.08em}
+.oi{color:var(--ok);font-weight:800}
+.last{color:var(--info)!important}
+
+/* historial */
+.hbtn{margin-top:10px;background:var(--line-soft);color:var(--ink-2);font:700 12.5px var(--font);min-height:32px;padding:0 12px}
+.hbtn:hover{background:var(--vino-50);color:var(--vino)}
+.hbtn.on{background:var(--vino);color:#fff}
+.hist{margin-top:10px;background:var(--line-soft);border-radius:var(--r-sm);padding:12px}
+.ho{margin:0 0 12px}.ho:last-child{margin:0}
+.ho h5{margin:0 0 4px;font:800 13px var(--font);color:var(--ink);display:flex;justify-content:space-between;gap:8px;text-transform:capitalize}
+.ho h5 span{color:var(--vino);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ho ul{margin:0;padding:0;list-style:none;font-size:12.5px;color:var(--mut);line-height:1.5}
+.hsum{font-size:12.5px;color:var(--ink-2);margin-bottom:10px;font-weight:700}
+
+/* modo edición */
+.ebtn{background:var(--line-soft);color:var(--ink-2);font:800 13.5px var(--font);padding:0 16px;min-height:36px;display:inline-flex;align-items:center;gap:6px}
+.ebtn:hover{background:var(--line)}
+.ebtn.on{background:var(--ink);color:#fff}
+.sum .ebtn{flex:none}
+.addf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 12px 10px;padding:12px;border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--sh-1)}
+.addf input{font:600 15px var(--font);padding:9px 14px;border:1.5px solid var(--line);border-radius:var(--r-pill);min-height:42px;background:var(--line-soft);transition:border-color .2s,box-shadow .2s,background-color .2s}
+.addf input:focus{outline:none;border-color:var(--vino);box-shadow:var(--focus);background:#fff}
+.addf .b1{background:var(--grad);color:#fff;font:800 14px var(--font);padding:0 18px}
+#aa{grid-column:1/-1;min-height:40px}
+.ectl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.ectl button,.ectl select{min-height:34px;border-radius:var(--r-pill);font:700 13px var(--font);padding:0 12px;background:var(--line-soft);color:var(--ink-2);border:0}
+.ectl button:hover{background:var(--vino-50);color:var(--vino)}
+.ectl .code{width:88px;min-height:34px;border:1.5px solid var(--line);border-radius:var(--r-pill);font:800 13.5px var(--font);padding:0 12px;font-variant-numeric:tabular-nums}
+.ectl .code:focus{outline:none;border-color:var(--vino);box-shadow:var(--focus)}
+.ectl .mv2{width:34px;padding:0;font-size:16px}
+.ectl .del{background:var(--danger-50);color:var(--danger)}
+.ectl .del:hover{background:#fbdcdc;color:var(--danger)}
+.ectl .del.sure{background:var(--danger);color:#fff}
+body:not(.editing) .ectl,body:not(.editing) #addf{display:none}
+
+/* ---------- mapa ---------- */
+.pin{width:30px;height:40px;position:relative;transition:transform .2s var(--ease);transform-origin:50% 100%}
+.pin:hover{transform:scale(1.12)}
+.pin svg{position:absolute;inset:0;z-index:0!important;filter:drop-shadow(0 4px 4px rgb(36 19 26/.3))}
+.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgb(26 115 232/.2),0 1px 4px rgb(0 0 0/.3);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgb(26 115 232/.25),0 1px 4px rgb(0 0 0/.3)}50%{box-shadow:0 0 0 11px rgb(26 115 232/.06),0 1px 4px rgb(0 0 0/.3)}}
+.leaflet-container{font-family:var(--font)}
+.leaflet-touch .leaflet-bar,.leaflet-bar{border:0!important;box-shadow:var(--sh-2)!important;border-radius:var(--r)!important;overflow:hidden}
+.leaflet-bar a{width:40px!important;height:40px!important;line-height:40px!important;color:var(--ink-2)!important;border-bottom-color:var(--line-soft)!important;font-weight:400}
+.leaflet-bar a:hover{background:var(--vino-50)!important;color:var(--vino)!important}
+.leaflet-control-attribution{background:rgb(255 255 255/.75)!important;border-radius:10px 0 0 0;font-size:10.5px}
+.leaflet-popup-content-wrapper{border-radius:var(--r-xl);box-shadow:var(--sh-2);padding:2px}
+.leaflet-popup-tip{box-shadow:none}
+.leaflet-popup-content{margin:16px 18px;min-width:240px;font:500 14px/1.4 var(--font)}
+.leaflet-container a.leaflet-popup-close-button{top:10px;right:10px;width:28px;height:28px;border-radius:50%;color:var(--mut);font:20px/26px var(--font);background:var(--line-soft)}
+.leaflet-container a.leaflet-popup-close-button:hover{background:var(--line);color:var(--ink)}
+.pp h4{margin:0 30px 4px 0;font:800 19px/1.2 var(--font);color:var(--ink);letter-spacing:-.2px}
+.pp .meta{color:var(--mut);font-size:12.5px;margin-bottom:12px;line-height:1.5;font-weight:600}
+.pp .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pp a,.pp button{font:800 13px var(--font);min-height:38px;padding:0 12px;border-radius:var(--r-pill);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;line-height:1.15}
+.pp a.ord,.pp button.ord{grid-column:1/-1;background:var(--grad);color:#fff;min-height:44px;font-size:14.5px;border:0;box-shadow:0 8px 18px -8px rgb(138 28 64/.6)}
+.pp a.ord:hover,.pp button.ord:hover{filter:brightness(1.08)}
+.pp a.go{background:var(--line-soft);color:var(--ink)!important}
+.pp a.go:hover{background:var(--line)}
+.pp button.chk{background:var(--ok-50);color:var(--ok)}
 .pp button.chk.on{background:var(--ok);color:#fff}
-.pp button.mv{background:#f5f0f2;color:var(--ink)}
-.pp textarea{width:100%;margin-top:8px;font:13px Inter;border:1px solid var(--line);border-radius:8px;padding:6px;min-height:46px;resize:vertical}
-#toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:var(--uva);color:#fff;padding:10px 16px;border-radius:12px;z-index:1200;display:none;max-width:90%;text-align:center}
+.pp button.mv{grid-column:1/-1;background:none;color:var(--mut);font-weight:700;min-height:30px}
+.pp button.mv:hover{color:var(--vino);background:var(--vino-50)}
+.pp .ordinfo{font-size:12.5px;color:var(--ok);margin:-4px 0 12px;font-weight:800;background:var(--ok-50);padding:6px 12px;border-radius:var(--r-pill);display:inline-block}
+.pp textarea{width:100%;margin-top:10px;font:600 13px/1.4 var(--font);border:1.5px solid transparent;border-radius:var(--r);padding:10px 12px;min-height:56px;resize:vertical;background:var(--line-soft);transition:border-color .2s,box-shadow .2s,background-color .2s}
+.pp textarea:focus{outline:none;border-color:var(--vino);box-shadow:var(--focus);background:#fff}
+
+/* avisos */
+#toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--uva);color:#fff;padding:12px 20px;border-radius:var(--r-pill);z-index:1200;display:none;max-width:90%;text-align:center;font-weight:700;font-size:14px;box-shadow:var(--sh-2);animation:rise .3s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+#warn{display:none;position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:1100;background:var(--warn-50);color:#6b3d00;border:1px solid var(--warn-200);padding:12px 16px;border-radius:var(--r);max-width:min(92%,460px);font-size:13.5px;font-weight:600;box-shadow:var(--sh-2)}
 #toggle{display:none}
-.pp a.ord,.pp button.ord{background:#fff;color:var(--vino);border:1.5px solid var(--vino);font-weight:600}
-.pp .ordinfo{font-size:12.5px;color:var(--ok);margin:-2px 0 8px;font-weight:600}
-/* hoja de pedido */
-#sheet{position:fixed;inset:0;z-index:2000;background:#0006;display:none}
+
+/* ---------- hoja de pedido ---------- */
+#sheet{position:fixed;inset:0;z-index:2000;background:rgb(31 26 28/.4);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none}
 #sheet.open{display:flex;justify-content:center;align-items:stretch}
-.sh{background:var(--crema);width:min(720px,100%);display:grid;grid-template-rows:auto auto 1fr auto;height:100dvh;box-shadow:0 0 40px #0005}
-.shh{background:var(--vino);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
-.shh h2{margin:0;font:600 18px/1.15 Fraunces,serif;flex:1}.shh h2 small{display:block;font:500 12px Inter;opacity:.8}
-.shh button{background:#ffffff26;color:#fff;padding:0 14px}
-.srch{padding:10px 12px;background:#fff;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.srch input{flex:1 1 200px;font:16px Inter;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;min-height:44px}
-.srch input:focus{outline:none;border-color:var(--vino)}
-.chip{background:#f3ecee;color:var(--ink);padding:0 12px;font-size:14px;cursor:pointer}.chip.on{background:var(--vino);color:#fff}
-#plist{overflow:auto;min-height:0;list-style:none;margin:0;padding:0 0 10px}
-#plist .bh{position:sticky;top:0;background:var(--crema);font:600 12.5px Inter;color:var(--vino);padding:10px 14px 4px;z-index:1}
-.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:9px 14px;border-bottom:1px solid #eee3e6;background:#fff;align-items:center}
-.pr.in{background:#f6fbf8}
-.pr .pn{font-weight:600;font-size:14.5px;line-height:1.25}.pr .ps{font-size:12px;color:var(--mut)}
-.pr .pp2{text-align:right;font-weight:600;white-space:nowrap;font-size:14px}.pr .pp2 s{color:var(--mut);font-weight:400;font-size:12px;margin-right:4px}
-.promo{display:inline-block;font-size:11px;background:#fff3df;color:var(--warn);border-radius:5px;padding:0 5px;margin-left:4px}
+.sh{background:var(--bg);width:min(780px,100%);display:grid;grid-template-rows:auto auto 1fr auto;height:100dvh;box-shadow:0 0 60px rgb(0 0 0/.25);animation:slide .3s var(--ease)}
+@keyframes slide{from{opacity:.5;transform:translateY(24px)}to{opacity:1;transform:none}}
+.shh{background:var(--surface);color:var(--ink);padding:calc(14px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;gap:10px}
+.shh h2{margin:0;font:900 22px/1.15 var(--font);flex:1;min-width:0;letter-spacing:-.3px}
+.shh h2 small{display:block;font:700 13px var(--font);color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}
+.shh button{background:var(--line-soft);color:var(--ink-2);padding:0 18px}
+.shh button:hover{background:var(--line)}
+.srch{padding:8px 16px 14px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.srch input{flex:1 1 220px;font:600 16px var(--font);padding:10px 16px 10px 44px;border:1.5px solid transparent;border-radius:var(--r-pill);min-height:46px;background:var(--line-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a7f83' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 16px center/18px;transition:border-color .2s,box-shadow .2s,background-color .2s}
+.srch input:focus{outline:none;border-color:var(--vino);box-shadow:var(--focus);background-color:#fff}
+.chip{background:var(--surface);color:var(--ink-2);padding:0 16px;font-size:14px;min-height:42px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.chip:hover{box-shadow:inset 0 0 0 1.5px var(--vino-200);color:var(--vino)}
+.chip.on{background:var(--ink);color:#fff;box-shadow:none}
+#plist{overflow:auto;min-height:0;list-style:none;margin:0;padding:4px 12px 16px}
+#plist .bh{position:sticky;top:0;background:rgb(244 242 243/.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:900 12px var(--font);color:var(--vino);padding:14px 6px 8px;z-index:1;text-transform:uppercase;letter-spacing:.09em}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;padding:14px 16px;margin:0 0 8px;border-radius:var(--r);background:var(--surface);box-shadow:var(--sh-1);align-items:center;border:1.5px solid transparent;transition:border-color .2s,background-color .2s}
+.pr.in{border-color:var(--ok-200);background:#fbfefc}
+.pr .pn{font-weight:800;font-size:15px;line-height:1.3}
+.pr .ps{font-size:12.5px;color:var(--mut);margin-top:2px;font-weight:600}
+.pr .pp2{text-align:right;font-weight:900;white-space:nowrap;font-size:16px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pr .pp2 s{color:var(--mut);font-weight:600;font-size:12px;margin-right:5px}
+.promo{display:inline-block;font-size:11px;font-weight:800;background:var(--warn-50);color:var(--warn);border-radius:var(--r-pill);padding:1px 8px;margin-left:6px;vertical-align:1px}
 .ctl{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
 .ctl .dto{order:3}
-.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{border-radius:0;min-height:38px;padding:0 12px;background:#fff;font-size:14px;cursor:pointer;color:var(--ink)}
-.seg button.on{background:var(--vino);color:#fff}
-.stp{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:#fff}
-.stp button{min-height:38px;width:40px;background:none;font-size:20px;color:var(--vino);cursor:pointer}
-.stp input{width:46px;text-align:center;border:0;font:600 16px Inter;min-height:38px;background:none}
-.more{padding:14px;text-align:center;color:var(--mut);font-size:13px}
-.shf{background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.shf .tot{flex:1 1 180px;font-size:13px;color:var(--mut)}.shf .tot b{display:block;color:var(--ink);font-size:16px}
-.shf button,.shf a{min-height:44px;padding:0 16px;border-radius:10px;font:600 15px Inter;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
-.b1{background:var(--vino);color:#fff}.b2{background:#25d366;color:#fff}.b3{background:#f3ecee;color:var(--ink)}
-.oi{color:var(--ok);font-weight:600}
-.etb{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line)}
-.ebtn{background:#f3ecee;color:var(--vino);font:600 14px Inter;padding:0 14px;cursor:pointer}.ebtn.on{background:var(--vino);color:#fff}
-.addf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);background:#fbf6f1}
-.addf input{font:16px Inter;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;min-height:42px}
-.addf .b1{background:var(--vino);color:#fff;font:600 15px Inter;cursor:pointer;padding:0 14px}
-#aa{grid-column:1/-1;min-height:38px;font-size:15px}
-.ectl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
-.ectl button,.ectl select{min-height:36px;border-radius:8px;font:600 13px Inter;padding:0 10px;cursor:pointer;background:#f3ecee;color:var(--ink);border:0}
-.ectl .code{width:78px;min-height:36px;border:1.5px solid var(--line);border-radius:8px;font:600 14px Inter;padding:0 8px}
-.ectl .mv2{width:40px;padding:0;font-size:17px}
-.ectl .del{background:#fdecec;color:#b3261e}.ectl .del.sure{background:#b3261e;color:#fff}
-body:not(.editing) .ectl,body:not(.editing) #addf{display:none}
-.sum .ebtn{min-height:38px;padding:0 12px;flex:none}
-li.it>div{flex:1;min-width:0}
-.hbtn{margin-top:6px;background:#f3ecee;color:var(--vino);font:600 13px Inter;min-height:34px;padding:0 10px;border-radius:8px;cursor:pointer}
-.hbtn.on{background:var(--vino);color:#fff}
-.hist{margin-top:8px;border-left:3px solid var(--line);padding-left:10px}
-.ho{margin:0 0 10px}.ho h5{margin:0 0 3px;font:600 13px Inter;color:var(--ink);display:flex;justify-content:space-between;gap:8px}
-.ho h5 span{color:var(--vino);white-space:nowrap}
-.ho ul{margin:0;padding:0;list-style:none;font-size:12.5px;color:var(--mut);line-height:1.45}
-.hsum{font-size:12.5px;color:var(--ink);margin-bottom:8px}
-.last{color:#5b6f8a!important}
-.dto{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--warn);border-radius:10px;padding:0 8px;background:#fffaf2;font-size:14px;color:var(--warn);font-weight:600;min-height:41px}
-.dto input{width:44px;border:0;background:none;font:600 16px Inter;text-align:right;color:var(--ink)}
+.seg{display:inline-flex;background:var(--line-soft);border-radius:var(--r-pill);padding:4px;gap:2px}
+.seg button{border-radius:var(--r-pill);min-height:32px;padding:0 14px;background:none;font-size:13.5px;color:var(--mut)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgb(31 26 28/.12)}
+.stp{display:inline-flex;align-items:center;background:var(--line-soft);border-radius:var(--r-pill);padding:3px}
+.stp button{min-height:36px;width:36px;background:#fff;font-size:19px;color:var(--vino);border-radius:50%;box-shadow:0 1px 3px rgb(31 26 28/.1);display:grid;place-items:center;padding:0}
+.stp button:hover{background:var(--vino-50)}
+.stp input{width:46px;text-align:center;border:0;font:900 17px var(--font);min-height:36px;background:none;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stp input:focus{outline:none}
+.stp:focus-within{box-shadow:var(--focus)}
+.pr.in .stp{background:var(--ok-50)}
+.pr.in .stp button{color:var(--ok)}
+.dto{display:inline-flex;align-items:center;gap:4px;border-radius:var(--r-pill);padding:0 14px;background:var(--warn-50);font-size:13px;color:var(--warn);font-weight:800;min-height:40px}
+.dto input{width:42px;border:0;background:none;font:800 15px var(--font);text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.dto input:focus{outline:none}
+.dto:focus-within{box-shadow:var(--focus)}
 .pr:not(.in) .dto{display:none}
-.b0c{border-color:#9fcdb2;background:#f1faf4;color:var(--ok)}
-.usz{border-color:var(--line);background:#fff;color:var(--mut)}.usz input{width:34px}
-.net{grid-column:1/-1;text-align:right;font-size:12.5px;color:var(--ok);font-weight:600}.pr:not(.in) .net{display:none}
-#warn{display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:1100;background:#fff3df;color:#6b3d00;border:1px solid #f0c98a;padding:10px 14px;border-radius:12px;max-width:min(92%,460px);font-size:14px;box-shadow:0 4px 14px #0002}
+.b0c{background:var(--ok-50);color:var(--ok)}
+.usz{background:var(--line-soft);color:var(--mut)}.usz input{width:34px}
+.net{grid-column:1/-1;text-align:right;font-size:13px;color:var(--ok);font-weight:800;font-variant-numeric:tabular-nums}
+.pr:not(.in) .net{display:none}
+.more{padding:20px;text-align:center;color:var(--mut);font-size:13.5px;font-weight:600}
+.shf{background:var(--surface);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 -10px 30px -16px rgb(31 26 28/.25)}
+.shf .tot{flex:1 1 200px;font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums;font-weight:600}
+.shf .tot b{display:block;color:var(--ink);font-size:16px;font-weight:900;margin-bottom:1px}
+.shf button,.shf a{min-height:46px;padding:0 20px;border-radius:var(--r-pill);font:800 14.5px var(--font);text-decoration:none;display:inline-flex;align-items:center;gap:7px}
+.b1{background:var(--grad);color:#fff;box-shadow:0 8px 18px -8px rgb(138 28 64/.6)}.b1:hover{filter:brightness(1.08)}
+.b2{background:#22b45e;color:#fff}.b2:hover{background:#1d9d52}
+.b3{background:var(--line-soft);color:var(--ink-2)}.b3:hover{background:var(--line)}
+
+/* ---------- móvil ---------- */
 @media(max-width:760px){
- main{grid-template-columns:1fr}
- main{grid-template-rows:minmax(0,1fr) minmax(0,46%);transition:grid-template-rows .25s}
+ main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,48%);transition:grid-template-rows .3s var(--ease);background:#e8e4e2}
  main.big{grid-template-rows:minmax(0,22%) minmax(0,1fr)}
- aside{grid-row:2;border-right:0;border-top:1px solid var(--line);box-shadow:0 -4px 14px #0002;z-index:900}
+ aside{grid-row:2;border-right:0;border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:0 -10px 30px rgb(31 26 28/.16);z-index:900}
+ .sum{top:10px;margin-top:10px}
  #map{grid-row:1}
  #toggle{display:inline-flex}
- header h1{font-size:17px}
+ header{padding-inline:12px;gap:8px}
+ header h1{font-size:18px}
+ .logo{width:36px;height:36px;border-radius:12px}
 }
+@media(max-width:600px){
+ .shf .tot{flex-basis:100%}
+ .shf button,.shf a{flex:1 1 0;justify-content:center;padding:0 10px}
+ .btn .lbl{display:none}
+ .btn{padding:0;width:42px;justify-content:center}
+}
+@media(max-width:440px){
+ #day{order:5;flex:1 1 100%}
+}
+/* ---------- historial y estadísticas ---------- */
+#stats{position:fixed;inset:0;z-index:1900;background:var(--bg);display:none}
+#stats.open{display:block;animation:slide .3s var(--ease)}
+.stw{height:100dvh;display:grid;grid-template-rows:auto auto 1fr}
+.sth{background:var(--surface);padding:calc(14px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;gap:8px}
+.sth>div{flex:1;min-width:0}
+.sth h2{margin:0;font:900 22px/1.15 var(--font);letter-spacing:-.3px}
+.sth small{display:block;font:700 13px var(--font);color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sth button{padding:0 16px;background:var(--line-soft);color:var(--ink-2);display:inline-flex;align-items:center;gap:7px}
+.sth button:hover{background:var(--line)}
+.stper{background:var(--surface);border-bottom:1px solid var(--line);padding:6px 16px 12px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.stper button{min-height:36px;padding:0 15px;background:var(--line-soft);color:var(--ink-2);font-size:13.5px;white-space:nowrap;flex:none}
+.stper button.on{background:var(--ink);color:#fff}
+.stb{overflow:auto;min-height:0;padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
+.stg{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi{background:var(--surface);border-radius:var(--r-lg);padding:14px 16px;box-shadow:var(--sh-1);min-width:0}
+.kpi span{display:block;font:800 11.5px var(--font);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.kpi b{display:block;font:900 26px/1.15 var(--font);margin:6px 0 3px;font-variant-numeric:tabular-nums;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi small{display:block;font:600 12.5px/1.35 var(--font);color:var(--mut)}
+.card{background:var(--surface);border-radius:var(--r-lg);padding:16px 18px;box-shadow:var(--sh-1);min-width:0}
+.card.full{grid-column:1/-1}
+.card .ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.card h3{flex:1;margin:0;font:900 17px var(--font);color:var(--ink);text-transform:none;letter-spacing:-.2px}
+.card .cs{font:600 12.5px var(--font);color:var(--mut);margin:-6px 0 10px}
+.card ol.rkl{padding:0}
+.rk{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line-soft)}
+.rk:first-child{border-top:0}
+.rk[data-goto]{cursor:pointer;border-radius:var(--r-sm);transition:background-color .2s}
+.rk[data-goto]:hover{background:var(--vino-50);box-shadow:-8px 0 0 var(--vino-50),8px 0 0 var(--vino-50)}
+.rkn{flex:none;width:26px;height:26px;border-radius:9px;background:var(--line-soft);color:var(--ink-2);display:grid;place-items:center;font:800 12px var(--font);font-variant-numeric:tabular-nums}
+.rk:nth-child(-n+3) .rkn{background:var(--vino-50);color:var(--vino)}
+.rkm{flex:1;min-width:0}
+.rkt{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.rkt b small{font-weight:700;color:var(--mut);font-size:12.5px}
+.rkt b{font-weight:800;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rkt span{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.rkbar{height:8px;background:var(--line-soft);border-radius:4px;margin:7px 0 5px;overflow:hidden}
+.rkbar i{display:block;height:100%;background:var(--vino);border-radius:4px;min-width:4px}
+.rks{font:600 12px/1.4 var(--font);color:var(--mut)}
+.dorm .rkt .tag{margin:0}
+.ok-msg{font:700 14px var(--font);color:var(--ok);background:var(--ok-50);padding:12px 14px;border-radius:var(--r)}
+.wk{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:170px;padding-top:26px;border-bottom:1px solid var(--line)}
+.wkc{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;outline:none}
+.wkc i{display:block;width:100%;max-width:34px;background:var(--vino);border-radius:4px 4px 0 0;transition:background-color .15s}
+.wkc.z i{height:2px!important;background:var(--line)}
+.wkc em{font:800 11.5px var(--font);color:var(--ink);font-style:normal;white-space:nowrap;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.wkc:hover i,.wkc:focus i{background:var(--vino-700)}
+.wkc:hover::after,.wkc:focus::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--uva);color:#fff;padding:7px 11px;border-radius:10px;font:700 12px var(--font);white-space:nowrap;z-index:3;pointer-events:none;box-shadow:var(--sh-2)}
+.wkc.l:hover::after,.wkc.l:focus::after{left:0;transform:none}
+.wkc.r:hover::after,.wkc.r:focus::after{left:auto;right:0;transform:none}
+.wkl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-top:6px;font:700 10.5px var(--font);color:var(--mut);text-align:center;white-space:nowrap}
+.stq{width:100%;font:600 16px var(--font);padding:10px 16px 10px 44px;border:1.5px solid transparent;border-radius:var(--r-pill);min-height:46px;margin-bottom:4px;background:var(--line-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a7f83' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 16px center/18px}
+.stq:focus{outline:none;border-color:var(--vino);box-shadow:var(--focus);background-color:#fff}
+.hd{font:900 12px var(--font);color:var(--vino);text-transform:uppercase;letter-spacing:.08em;margin:16px 2px 8px}
+details.hx{border:1.5px solid var(--line-soft);border-radius:var(--r);margin-bottom:8px;background:#fff;transition:border-color .2s}
+details.hx[open]{border-color:var(--vino-100)}
+.hx summary{list-style:none;display:flex;gap:12px;align-items:center;padding:12px 14px;cursor:pointer}
+.hx summary::-webkit-details-marker{display:none}
+.hx summary div{flex:1;min-width:0}
+.hx summary b{display:block;font-weight:800;font-size:14.5px}
+.hx summary span{font:600 12.5px var(--font);color:var(--mut)}
+.hx summary strong{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hx summary::after{content:"";flex:none;width:18px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a7f83' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center/18px;transition:transform .2s}
+.hx[open] summary::after{transform:rotate(180deg)}
+.hx ul{margin:0;padding:0 14px 10px;list-style:none}
+.hx li{display:flex;justify-content:space-between;gap:12px;font:600 13px/1.4 var(--font);color:var(--ink-2);padding:7px 0;border-top:1px solid var(--line-soft)}
+.hx li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:800}
+.smore{margin-top:8px;width:100%;background:var(--line-soft);color:var(--ink-2);min-height:40px;font-size:13.5px}
+.smore:hover{background:var(--line)}
+.empty{text-align:center;padding:56px 20px;color:var(--mut);font-weight:600;max-width:420px;margin:0 auto}
+.empty b{display:block;font:900 20px var(--font);color:var(--ink);margin-bottom:6px}
+.empty.sm{padding:24px 16px;max-width:none}
+.empty.sm b{font-size:16px}
+.note{grid-column:1/-1;font:600 12px var(--font);color:var(--mut);text-align:center;margin:0}
+@media(max-width:760px){
+ .stg{grid-template-columns:1fr}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kpi b{font-size:22px}
+ .wk{gap:3px}.wkl{gap:3px}
+ .wkc em{font-size:10.5px}
+}
+@media(max-width:600px){
+ #stCsv .lbl{display:none}
+ #stCsv{padding:0;width:42px;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
-  <h1>Ruta de visitas<small id="sub">Sevilla</small></h1>
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8l-.6 6.2A3.4 3.4 0 0 1 12 11.3a3.4 3.4 0 0 1-3.4-3.1L8 2z"/><path d="M12 11.3V20"/><path d="M8 21h8"/></svg></span>
+    <h1>Ruta de visitas<small id="sub">Sevilla</small></h1>
+  </div>
   <select id="day" aria-label="Día de la semana"></select>
-  <button class="btn" id="loc" title="Mi ubicación">◉ Dónde estoy</button>
-  <button class="btn" id="toggle">↕ Lista</button>
+  <button class="btn" id="loc" title="Mi ubicación"><span class="dot" aria-hidden="true"></span><span class="lbl">Dónde estoy</span></button>
+  <button class="btn" id="statsBtn" title="Historial y estadísticas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Estadísticas</span></button>
+  <button class="btn" id="toggle" title="Ampliar lista"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Lista</span></button>
 </header>
 <main>
   <aside id="side">
-    <div class="sum"><button id="edit" class="ebtn" type="button">✎ Editar</button><div><b id="cnt">0</b> <span class="sub" id="cntl">visitas</span></div><div class="bar"><i id="prog" style="width:0"></i></div><span class="sub" id="pct"></span></div>
+    <div class="sum"><div class="cntw"><b id="cnt">0</b> <span class="sub" id="cntl">visitas</span></div><button id="edit" class="ebtn" type="button">Editar</button><div class="bar"><i id="prog" style="width:0"></i></div><span class="sub" id="pct"></span></div>
     <form id="addf" class="addf"><input id="an" placeholder="Nuevo cliente para este día" required><button class="b1">+ Añadir</button><input id="aa" placeholder="Dirección (opcional)"></form>
     <ol id="list"></ol>
     <h3 id="noneh">Sin ubicar en el mapa</h3>
@@ -155,13 +354,20 @@ li.it>div{flex:1;min-width:0}
   <div class="shh"><h2 id="shTitle">Pedido<small id="shSub"></small></h2><button id="shClose">Cerrar</button></div>
   <div class="srch"><input id="q" type="search" placeholder="Buscar vino, bodega, formato… (ej. «lan crianza», «magnum»)" autocomplete="off"><button class="chip" id="onlyIn">Solo pedido</button></div>
   <ol id="plist"></ol>
-  <div class="shf"><div class="tot" id="tot"></div><button class="b3" id="copy">Copiar</button><a class="b2" id="wa" target="_blank" rel="noopener">WhatsApp</a><button class="b1" id="save">Guardar</button></div>
+  <div class="shf"><div class="tot" id="tot"></div><button class="b3" id="copy">Copiar</button><a class="b2" id="wa" target="_blank" rel="noopener">WhatsApp</a><button class="b1" id="save"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Guardar pedido</button></div>
+ </div>
+</div>
+<div id="stats" role="dialog" aria-modal="true" aria-labelledby="stTitle">
+ <div class="stw">
+  <div class="sth"><div><h2 id="stTitle">Historial y estadísticas</h2><small id="stSub"></small></div><button id="stCsv" title="Exportar pedidos del periodo a CSV (Excel)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="lbl">Exportar CSV</span></button><button id="stClose">Cerrar</button></div>
+  <div class="stper" id="stPer" role="tablist" aria-label="Periodo"></div>
+  <div class="stb" id="stBody"></div>
  </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
-const BASE=[{"id":0,"n":"Catalina El Bar","d":0,"o":1,"addr":"","q":"ok","osm":"Catalina","lat":37.38917,"lng":-5.999394},{"id":1,"n":"Casa Moreno","d":1,"o":1,"addr":"","q":"ok","osm":"Casa Moreno","lat":37.387443,"lng":-5.995921},{"id":2,"n":"Antonio Naranjo","d":2,"o":1,"addr":"","q":"ok","osm":"Antonio Naranjo","lat":37.339025,"lng":-5.927084},{"id":3,"n":"La Janda","d":3,"o":1,"addr":"","q":"ok","osm":"Bar La Janda","lat":37.376922,"lng":-6.010075},{"id":4,"n":"JM","d":0,"o":2,"addr":"","q":"none"},{"id":5,"n":"Casa Extremadura","d":1,"o":2,"addr":"","q":"ok","osm":"Casa de Extremadura","lat":37.387262,"lng":-5.994682},{"id":6,"n":"Asador Montequinto","d":2,"o":2,"addr":"","q":"none"},{"id":7,"n":"Tranvia","d":3,"o":2,"addr":"","q":"ok","osm":"El Tranvía","lat":37.377074,"lng":-6.010837},{"id":8,"n":"Barbarita","d":4,"o":1,"addr":"Avenida de Eduardo Dato 49, Sevilla","q":"ok","osm":"La Barbarita","lat":37.383556,"lng":-5.975369},{"id":9,"n":"Gorda Magdalena","d":0,"o":3,"addr":"","q":"aprox","lat":37.38935,"lng":-5.99835},{"id":10,"n":"Casablanca","d":1,"o":3,"addr":"Calle Adolfo Rodríguez Jurado 12","q":"ok","osm":"Bodeguita Casablanca","lat":37.383728,"lng":-5.994099},{"id":11,"n":"Ropavieja","d":4,"o":2,"addr":"Calle Muñoz Seca 6, Sevilla","q":"ok","osm":"Ropa vieja","lat":37.387983,"lng":-5.971423},{"id":12,"n":"Cateca","d":0,"o":4,"addr":"","q":"ok","osm":"Taberna Manolo Cateca","lat":37.392533,"lng":-5.994701},{"id":13,"n":"Casa De La Moneda","d":1,"o":4,"addr":"Calle Adolfo Rodríguez Jurado 3","q":"ok","osm":"Bar Casa de la Moneda","lat":37.383523,"lng":-5.994211},{"id":14,"n":"Ventorrillo Canario","d":2,"o":3,"addr":"","q":"ok","osm":"Ventorillo Canario","lat":37.443931,"lng":-6.043761},{"id":15,"n":"Jose Alberto","d":3,"o":3,"addr":"","q":"none"},{"id":16,"n":"Malambos","d":4,"o":3,"addr":"","q":"none"},{"id":17,"n":"Antigüedades","d":0,"o":5,"addr":"","q":"ok","osm":"Bar Antigüedades","lat":37.387313,"lng":-5.992769},{"id":18,"n":"Puerta Jerez","d":1,"o":5,"addr":"Calle Maese Rodrigo 8B, Sevilla","q":"ok","osm":"Bodeguita Puerta Jerez","lat":37.382886,"lng":-5.993733},{"id":19,"n":"IES Atenea","d":2,"o":4,"addr":"Calle Ítaca 2, Mairena del Aljarafe","q":"ok","lat":37.35427,"lng":-6.044613},{"id":20,"n":"Bodeguita Martinez","d":3,"o":4,"addr":"","q":"none"},{"id":21,"n":"Marea Viva","d":4,"o":4,"addr":"","q":"none"},{"id":22,"n":"Pelayo","d":0,"o":6,"addr":"Calle Placentines 25","q":"ok","osm":"Pelayo Bar de Tapas","lat":37.387052,"lng":-5.992318},{"id":23,"n":"Bliss","d":1,"o":6,"addr":"","q":"none"},{"id":24,"n":"Taperia De Kino","d":2,"o":5,"addr":"","q":"none"},{"id":25,"n":"5 Bellotas","d":3,"o":5,"addr":"","q":"ok","osm":"Mesón Las 5 bellotas","lat":37.407983,"lng":-5.916511},{"id":26,"n":"La Comilona","d":4,"o":5,"addr":"","q":"none"},{"id":27,"n":"Castella Art","d":0,"o":7,"addr":"","q":"none"},{"id":28,"n":"Azabache Archivo de Indias","d":1,"o":7,"addr":"","q":"aprox","osm":"Abaceria Reinas","lat":37.394121,"lng":-5.991542},{"id":29,"n":"Tasca Del Asador","d":2,"o":6,"addr":"","q":"none"},{"id":30,"n":"Cateto","d":3,"o":6,"addr":"","q":"ok","osm":"El Cateto (Carnes a la brasa)","lat":37.412833,"lng":-5.926086},{"id":31,"n":"Catalina Cervecería","d":4,"o":6,"addr":"Avenida de Eduardo Dato 53, Sevilla","q":"ok","osm":"Catalina La Cervecería","lat":37.383339,"lng":-5.974535},{"id":32,"n":"Giralda","d":0,"o":8,"addr":"Calle Mateos Gago 1","q":"ok","osm":"Cerveceria Giralda","lat":37.386159,"lng":-5.991453},{"id":33,"n":"La Cata","d":1,"o":8,"addr":"","q":"ok","osm":"La Cata","lat":37.390482,"lng":-5.989393},{"id":34,"n":"Calamocha","d":2,"o":7,"addr":"Plaza de Santiago 12","q":"ok","osm":"Restaurante Calamocha","lat":37.38716,"lng":-6.052761},{"id":35,"n":"Casa Ruiz","d":3,"o":7,"addr":"","q":"none"},{"id":36,"n":"Catedral","d":0,"o":9,"addr":"","q":"ok","osm":"Cerveceria La catedral","lat":37.386149,"lng":-5.991313},{"id":37,"n":"Sr. Cangrejo","d":1,"o":9,"addr":"Calle Harinas 21, Sevilla","q":"ok","osm":"Señor Cangrejo Restaurante","lat":37.386609,"lng":-5.995689},{"id":38,"n":"La Niña l'Antonio","d":2,"o":8,"addr":"","q":"none"},{"id":39,"n":"Posada Del Duque","d":3,"o":8,"addr":"","q":"none"},{"id":40,"n":"Ozama","d":4,"o":7,"addr":"Avenida de la Borbolla 59","q":"ok","osm":"Casa Ozama","lat":37.372196,"lng":-5.985116},{"id":41,"n":"Patanchon","d":0,"o":10,"addr":"","q":"ok","osm":"Patanchon","lat":37.386231,"lng":-5.990565},{"id":42,"n":"Tablao Del Arenal","d":1,"o":10,"addr":"","q":"ok","osm":"Tablao El Arenal","lat":37.385099,"lng":-5.996988},{"id":43,"n":"Bodeguita De Sapiens","d":2,"o":9,"addr":"","q":"none"},{"id":44,"n":"Antonio Martínez","d":3,"o":9,"addr":"","q":"none"},{"id":45,"n":"Belmonte","d":0,"o":11,"addr":"","q":"ok","osm":"Belmonte Bar","lat":37.386136,"lng":-5.990229},{"id":46,"n":"Catalina Chicarreros","d":1,"o":11,"addr":"","q":"aprox","osm":"Chicarreros","lat":37.388756,"lng":-5.993541},{"id":47,"n":"De La Cruz","d":2,"o":10,"addr":"","q":"none"},{"id":48,"n":"Fernando","d":3,"o":10,"addr":"","q":"none"},{"id":49,"n":"Tomate","d":0,"o":12,"addr":"Calle Mateos Gago 24, Sevilla","q":"ok","osm":"Casa Tomate","lat":37.386115,"lng":-5.990326},{"id":50,"n":"Azabache General Polavieja","d":1,"o":12,"addr":"","q":"aprox","lat":37.3893,"lng":-5.9935},{"id":51,"n":"Tomaré Tapas","d":2,"o":11,"addr":"","q":"ok","osm":"Tomaré Tapas","lat":37.37477,"lng":-6.052061},{"id":52,"n":"La Espiga","d":3,"o":11,"addr":"","q":"none"},{"id":53,"n":"La Salina","d":4,"o":8,"addr":"Calle Betis 6","q":"ok","osm":"La Salina","lat":37.385125,"lng":-6.002252},{"id":54,"n":"Sacristia","d":0,"o":13,"addr":"","q":"ok","osm":"La Sacristía","lat":37.386063,"lng":-5.990645},{"id":55,"n":"Cantina Mexicana","d":1,"o":13,"addr":"","q":"ok","osm":"La Cantina Mexica","lat":37.38919,"lng":-5.992983},{"id":56,"n":"Casa Esteban","d":2,"o":12,"addr":"","q":"ok","osm":"Casa Esteban","lat":37.375788,"lng":-6.045203},{"id":57,"n":"La Caldera","d":3,"o":12,"addr":"","q":"none"},{"id":58,"n":"Tipico","d":4,"o":9,"addr":"","q":"none"},{"id":59,"n":"Parihuela","d":0,"o":14,"addr":"","q":"ok","osm":"Bodeguita La Parihuela","lat":37.385875,"lng":-5.990256},{"id":60,"n":"Espero Te Esquina","d":1,"o":14,"addr":"","q":"ok","osm":"En La Espero Te Esquina","lat":37.389028,"lng":-5.990454},{"id":61,"n":"Sasha","d":2,"o":13,"addr":"","q":"ok","osm":"SASHA","lat":37.3737,"lng":-6.039225},{"id":62,"n":"El Pantera","d":3,"o":13,"addr":"","q":"none"},{"id":63,"n":"Rico","d":4,"o":10,"addr":"","q":"none"},{"id":64,"n":"El Librero","d":0,"o":15,"addr":"Pasaje de Andreu 4, Sevilla","q":"ok","osm":"El librero tapas","lat":37.385676,"lng":-5.990216},{"id":65,"n":"Abaceria El Librero 2","d":1,"o":15,"addr":"","q":"ok","osm":"Abacería Salvatierra","lat":37.377293,"lng":-6.006847},{"id":66,"n":"La Caponata","d":2,"o":14,"addr":"","q":"ok","osm":"La caponata","lat":37.372602,"lng":-6.038386},{"id":67,"n":"Abacería Librero","d":0,"o":16,"addr":"","q":"aprox","lat":37.3858,"lng":-5.9904},{"id":68,"n":"Catalina Original","d":1,"o":16,"addr":"","q":"aprox","lat":37.3852,"lng":-5.9862},{"id":69,"n":"La Choza","d":2,"o":15,"addr":"Bormujos","q":"ok","osm":"La Choza de Manuela","lat":37.366638,"lng":-6.085842},{"id":70,"n":"Lieva","d":4,"o":11,"addr":"","q":"none"},{"id":71,"n":"Café Sta. Cruz","d":0,"o":17,"addr":"","q":"ok","osm":"Café Santacruz","lat":37.385233,"lng":-5.991017},{"id":72,"n":"La Quinta","d":1,"o":17,"addr":"","q":"none"},{"id":73,"n":"Venta Italica","d":2,"o":16,"addr":"","q":"ok","osm":"Gran Venta Italica - Casa Venancio","lat":37.444142,"lng":-6.044103},{"id":74,"n":"Ovejas Negras","d":0,"o":18,"addr":"Calle Hernando Colón 8","q":"ok","osm":"Ovejas Negras","lat":37.387621,"lng":-5.993563},{"id":75,"n":"Gorda De Las Setas","d":1,"o":18,"addr":"Plaza de la Encarnación","q":"ok","osm":"La Gorda De Las Setas","lat":37.393561,"lng":-5.991436},{"id":76,"n":"Casino Aljarafe","d":2,"o":17,"addr":"","q":"none"},{"id":77,"n":"IES Heliópolis","d":3,"o":14,"addr":"","q":"aprox","lat":37.3595,"lng":-5.9845},{"id":78,"n":"Mamarracha","d":0,"o":19,"addr":"Calle Hernando Colón 1-3","q":"ok","osm":"La Mamarracha","lat":37.387862,"lng":-5.993587},{"id":79,"n":"Regina","d":1,"o":19,"addr":"","q":"ok","osm":"Bar Regina","lat":37.394542,"lng":-5.9916},{"id":80,"n":"Moderna Bormujos","d":2,"o":18,"addr":"","q":"none"},{"id":81,"n":"Estrella","d":0,"o":20,"addr":"Calle Estrella 3, Sevilla","q":"ok","osm":"Bar Estrella","lat":37.388413,"lng":-5.991458},{"id":82,"n":"Santa Marta","d":1,"o":20,"addr":"","q":"ok","osm":"Santa Marta","lat":37.393876,"lng":-5.993764},{"id":83,"n":"Moderna Tomares","d":2,"o":19,"addr":"","q":"none"},{"id":84,"n":"Donaire","d":0,"o":21,"addr":"","q":"ok","osm":"Donaire House Bar","lat":37.390042,"lng":-5.990765},{"id":85,"n":"Barra Baja","d":1,"o":21,"addr":"","q":"none"},{"id":86,"n":"La Barra De Marea Viva","d":2,"o":20,"addr":"","q":"none"},{"id":87,"n":"Catalina La Barra","d":0,"o":22,"addr":"","q":"none"},{"id":88,"n":"Barajas 20 (ECI)","d":1,"o":22,"addr":"Calle Gonzalo Jiménez de Quesada, Sevilla","q":"ok","osm":"Barajas 20","lat":37.391998,"lng":-6.009712},{"id":89,"n":"Brunilda","d":3,"o":15,"addr":"","q":"ok","osm":"La Brunilda","lat":37.388325,"lng":-5.999406},{"id":90,"n":"Rinconcillo","d":0,"o":23,"addr":"Calle Gerona 40, Sevilla","q":"ok","osm":"El Rinconcillo","lat":37.393341,"lng":-5.988294},{"id":91,"n":"Palo Santo","d":1,"o":23,"addr":"","q":"ok","osm":"Palo Santo","lat":37.395059,"lng":-5.99729},{"id":92,"n":"Antojo +5","d":3,"o":16,"addr":"Calle Calatrava 44","q":"ok","osm":"Bar Antojo","lat":37.402897,"lng":-5.994873},{"id":93,"n":"El Caserio","d":0,"o":24,"addr":"Calle Acetres 7","q":"ok","osm":"Er Caserío","lat":37.391346,"lng":-5.993259},{"id":94,"n":"Eslava","d":1,"o":24,"addr":"Calle Eslava 3","q":"ok","osm":"Eslava","lat":37.397549,"lng":-5.996924},{"id":95,"n":"Milongas +2","d":3,"o":17,"addr":"Calle Luis de Morales 32, Sevilla","q":"ok","osm":"Milonga's","lat":37.383558,"lng":-5.973583},{"id":96,"n":"Soportales","d":0,"o":25,"addr":"","q":"ok","osm":"Los Soportales","lat":37.389913,"lng":-5.993267},{"id":97,"n":"El Sardinero","d":1,"o":25,"addr":"","q":"ok","osm":"Cafe Bar El Sardinero","lat":37.396968,"lng":-5.996319},{"id":98,"n":"Jaramillo","d":2,"o":21,"addr":"","q":"ok","osm":"Jaramillo Tapas","lat":37.380335,"lng":-6.043332},{"id":99,"n":"La Guasa Sevillana","d":0,"o":26,"addr":"","q":"none"},{"id":100,"n":"Ostras Y Puñales","d":1,"o":26,"addr":"","q":"none"},{"id":101,"n":"Maria Castaña","d":2,"o":22,"addr":"","q":"none"},{"id":102,"n":"Agustin","d":0,"o":27,"addr":"","q":"ok","osm":"Agustin Bar","lat":37.389543,"lng":-5.993188},{"id":103,"n":"Solito Posto","d":1,"o":27,"addr":"","q":"ok","osm":"Al Solito Posto","lat":37.397195,"lng":-5.994486},{"id":104,"n":"Chantarela","d":2,"o":23,"addr":"","q":"none"},{"id":105,"n":"Universal","d":0,"o":28,"addr":"","q":"ok","osm":"Universal People Bar","lat":37.389499,"lng":-5.992931},{"id":106,"n":"Disparate","d":1,"o":28,"addr":"","q":"ok","osm":"El Disparate","lat":37.398492,"lng":-5.994184},{"id":107,"n":"Bonanza","d":2,"o":24,"addr":"","q":"none"},{"id":108,"n":"Paco Pepe","d":0,"o":29,"addr":"","q":"ok","osm":"Paco-Pepe Bar","lat":37.389349,"lng":-5.99285},{"id":109,"n":"Al Aljibe","d":1,"o":29,"addr":"76, Sevilla","q":"ok","osm":"Al Aljibe","lat":37.398534,"lng":-5.993253},{"id":110,"n":"Alambique","d":2,"o":25,"addr":"Avenida del Jardinillo Bloque 29 Local 4, Mairena del Aljarafe","q":"ok","osm":"Taberna Alambique","lat":37.340798,"lng":-6.059024},{"id":111,"n":"Luca's City","d":0,"o":30,"addr":"Calle Francos 11  Sevilla","q":"ok","osm":"Lucas city","lat":37.389262,"lng":-5.992779},{"id":112,"n":"Lalola Y Trattoria","d":1,"o":30,"addr":"","q":"none"},{"id":113,"n":"Moana","d":2,"o":26,"addr":"","q":"ok","osm":"Moana","lat":37.341413,"lng":-6.059118},{"id":114,"n":"Habanita","d":0,"o":31,"addr":"Calle Golfo 3","q":"ok","osm":"Habanita","lat":37.390745,"lng":-5.991346},{"id":115,"n":"El Antojo","d":2,"o":27,"addr":"Avenida de la filosofía 20, local 5","q":"ok","osm":"El Antojo","lat":37.340464,"lng":-6.059492},{"id":116,"n":"Hotel Europa","d":0,"o":32,"addr":"","q":"none"},{"id":117,"n":"Macareno","d":1,"o":31,"addr":"","q":"ok","osm":"Casa Macareno","lat":37.400607,"lng":-5.988381},{"id":118,"n":"Lobo López","d":0,"o":33,"addr":"","q":"ok","osm":"Lobo López","lat":37.390063,"lng":-5.996141},{"id":119,"n":"Soto","d":1,"o":32,"addr":"","q":"none"},{"id":120,"n":"Azúa","d":2,"o":28,"addr":"","q":"none"},{"id":121,"n":"El Favorito","d":0,"o":34,"addr":"","q":"ok","osm":"El Favorito","lat":37.387795,"lng":-5.995155},{"id":122,"n":"Lola Alameda","d":1,"o":33,"addr":"","q":"aprox","lat":37.3985,"lng":-5.9935},{"id":123,"n":"Anónimo","d":2,"o":29,"addr":"","q":"none"},{"id":124,"n":"Torres Y García","d":0,"o":35,"addr":"Calle Harinas 2-4","q":"ok","osm":"Torres y García","lat":37.387439,"lng":-5.995579},{"id":125,"n":"Paquita Pucheros","d":1,"o":34,"addr":"","q":"none"},{"id":126,"n":"Sideral","d":2,"o":30,"addr":"Calle Galileo Galilei 5, Mairena del Aljarafe","q":"ok","osm":"Sideral Bar","lat":37.341578,"lng":-6.055613},{"id":127,"n":"Gorda Del Arenal","d":0,"o":36,"addr":"","q":"none"},{"id":128,"n":"La Chalá","d":1,"o":35,"addr":"","q":"ok","osm":"La Chalá","lat":37.393544,"lng":-6.001353},{"id":129,"n":"Pepe Hillo","d":0,"o":37,"addr":"","q":"ok","osm":"Pepe Hillo","lat":37.386796,"lng":-5.998787},{"id":130,"n":"Inchausti","d":1,"o":36,"addr":"","q":"none"},{"id":131,"n":"El Tenedor Del Mono","d":2,"o":31,"addr":"","q":"none"},{"id":132,"n":"Baratillo","d":0,"o":38,"addr":"","q":"ok","osm":"Baratillo","lat":37.386718,"lng":-5.997851},{"id":133,"n":"La Chunga (Marabunda)","d":1,"o":37,"addr":"","q":"none"},{"id":134,"n":"Algazara","d":2,"o":32,"addr":"","q":"none"},{"id":135,"n":"Jaime Alpresa","d":0,"o":39,"addr":"","q":"ok","osm":"Jaime Alpresa","lat":37.38664,"lng":-5.997622},{"id":136,"n":"Gorda De Los Jardines","d":1,"o":38,"addr":"","q":"none"},{"id":137,"n":"Avareo","d":2,"o":33,"addr":"","q":"none"},{"id":138,"n":"Postiguillo","d":0,"o":40,"addr":"Calle Dos de Mayo 2","q":"ok","osm":"Postiguillo","lat":37.385235,"lng":-5.995116},{"id":139,"n":"Gloria","d":1,"o":39,"addr":"Calle Marqués de Paradas, Sevilla","q":"ok","osm":"Gloria Bendita","lat":37.392879,"lng":-6.001962},{"id":140,"n":"Gorda De Las Delicias","d":0,"o":41,"addr":"Paseo de las Delicias 3","q":"ok","osm":"La Gorda de las Delicias","lat":37.382051,"lng":-5.995454},{"id":141,"n":"Casa Inquieta","d":1,"o":40,"addr":"","q":"none"},{"id":142,"n":"Los García","d":0,"o":42,"addr":"","q":"none"},{"id":143,"n":"El Patio De Cuna","d":1,"o":41,"addr":"","q":"ok","osm":"El Patio de Cuna","lat":37.390564,"lng":-5.993684},{"id":144,"n":"Castizo","d":0,"o":43,"addr":"","q":"ok","osm":"Castizo","lat":37.389022,"lng":-5.999036}];
+const BASE=[{"id":0,"n":"Catalina El Bar","d":0,"o":1,"addr":"","q":"ok","osm":"Catalina","lat":37.38917,"lng":-5.999394},{"id":1,"n":"Casa Moreno","d":1,"o":1,"addr":"","q":"ok","osm":"Casa Moreno","lat":37.387443,"lng":-5.995921},{"id":2,"n":"Antonio Naranjo","d":2,"o":1,"addr":"","q":"ok","osm":"Antonio Naranjo","lat":37.339025,"lng":-5.927084},{"id":3,"n":"La Janda","d":3,"o":1,"addr":"","q":"ok","osm":"Bar La Janda","lat":37.376922,"lng":-6.010075},{"id":4,"n":"JM","d":0,"o":2,"addr":"Calle San Pablo 15","q":"ok","lat":37.39006,"lng":-5.99815,"osm":"Abacería JM"},{"id":5,"n":"Casa Extremadura","d":1,"o":2,"addr":"","q":"ok","osm":"Casa de Extremadura","lat":37.387262,"lng":-5.994682},{"id":6,"n":"Asador Montequinto","d":2,"o":2,"addr":"Calle Calígula 38, Montequinto","q":"ok","lat":37.34115,"lng":-5.937861,"osm":"Asador Montequinto"},{"id":7,"n":"Tranvia","d":3,"o":2,"addr":"","q":"ok","osm":"El Tranvía","lat":37.377074,"lng":-6.010837},{"id":8,"n":"Barbarita","d":4,"o":1,"addr":"Avenida de Eduardo Dato 49, Sevilla","q":"ok","osm":"La Barbarita","lat":37.383556,"lng":-5.975369},{"id":9,"n":"Gorda Magdalena","d":0,"o":3,"addr":"Calle San Pablo","q":"ok","lat":37.39066,"lng":-5.997559,"osm":"La Gorda de la Magdalena"},{"id":10,"n":"Casablanca","d":1,"o":3,"addr":"Calle Adolfo Rodríguez Jurado 12","q":"ok","osm":"Bodeguita Casablanca","lat":37.383728,"lng":-5.994099},{"id":11,"n":"Ropavieja","d":4,"o":2,"addr":"Calle Muñoz Seca 6, Sevilla","q":"ok","osm":"Ropa vieja","lat":37.387983,"lng":-5.971423},{"id":12,"n":"Cateca","d":0,"o":4,"addr":"","q":"ok","osm":"Taberna Manolo Cateca","lat":37.392533,"lng":-5.994701},{"id":13,"n":"Casa De La Moneda","d":1,"o":4,"addr":"Calle Adolfo Rodríguez Jurado 3","q":"ok","osm":"Bar Casa de la Moneda","lat":37.383523,"lng":-5.994211},{"id":14,"n":"Ventorrillo Canario","d":2,"o":3,"addr":"","q":"ok","osm":"Ventorillo Canario","lat":37.443931,"lng":-6.043761},{"id":15,"n":"Jose Alberto","d":3,"o":3,"addr":"Avenida de la Aeronáutica, Sevilla Este","q":"ok","lat":37.387823,"lng":-5.919946,"osm":"Cervecería José Alberto"},{"id":16,"n":"Malambos","d":4,"o":3,"addr":"Calle Doctor Pedro Vallina 11","q":"ok","lat":37.396242,"lng":-5.973204,"osm":"Malambo's"},{"id":17,"n":"Antigüedades","d":0,"o":5,"addr":"","q":"ok","osm":"Bar Antigüedades","lat":37.387313,"lng":-5.992769},{"id":18,"n":"Puerta Jerez","d":1,"o":5,"addr":"Calle Maese Rodrigo 8B, Sevilla","q":"ok","osm":"Bodeguita Puerta Jerez","lat":37.382886,"lng":-5.993733},{"id":19,"n":"IES Atenea","d":2,"o":4,"addr":"Calle Ítaca 2, Mairena del Aljarafe","q":"ok","lat":37.35427,"lng":-6.044613},{"id":20,"n":"Bodeguita Martinez","d":3,"o":4,"addr":"Calle Japón, Sevilla Este","q":"ok","lat":37.403883,"lng":-5.921851,"osm":"Bodeguita Martínez"},{"id":21,"n":"Marea Viva","d":4,"o":4,"addr":"Calle Luis Arenas Ladislao","q":"ok","lat":37.385441,"lng":-5.971801,"osm":"MareaViva"},{"id":22,"n":"Pelayo","d":0,"o":6,"addr":"Calle Placentines 25","q":"ok","osm":"Pelayo Bar de Tapas","lat":37.387052,"lng":-5.992318},{"id":23,"n":"Bliss","d":1,"o":6,"addr":"","q":"none"},{"id":24,"n":"Taperia De Kino","d":2,"o":5,"addr":"Calle Tomás de Ibarra s/n, Tomares","q":"ok","lat":37.377811,"lng":-6.045826,"osm":"La Tapería de Kino"},{"id":25,"n":"5 Bellotas","d":3,"o":5,"addr":"","q":"ok","osm":"Mesón Las 5 bellotas","lat":37.407983,"lng":-5.916511},{"id":26,"n":"La Comilona","d":4,"o":5,"addr":"Calle Luis Arenas Ladislao esq. Benito Mas y Prat","q":"ok","lat":37.385384,"lng":-5.97144,"osm":"La Comilona"},{"id":27,"n":"Castella Art","d":0,"o":7,"addr":"Calle Placentines 37","q":"ok","lat":37.386862,"lng":-5.992418,"osm":"Castella Art"},{"id":28,"n":"Azabache Archivo de Indias","d":1,"o":7,"addr":"Calle Santo Tomás","q":"ok","osm":"Donaire Azabache","lat":37.384197,"lng":-5.993072},{"id":29,"n":"Tasca Del Asador","d":2,"o":6,"addr":"Tomares","q":"ok","lat":37.37794,"lng":-6.0459,"osm":"La Tasca del Asador"},{"id":30,"n":"Cateto","d":3,"o":6,"addr":"","q":"ok","osm":"El Cateto (Carnes a la brasa)","lat":37.412833,"lng":-5.926086},{"id":31,"n":"Catalina Cervecería","d":4,"o":6,"addr":"Avenida de Eduardo Dato 53, Sevilla","q":"ok","osm":"Catalina La Cervecería","lat":37.383339,"lng":-5.974535},{"id":32,"n":"Giralda","d":0,"o":8,"addr":"Calle Mateos Gago 1","q":"ok","osm":"Cerveceria Giralda","lat":37.386159,"lng":-5.991453},{"id":33,"n":"La Cata","d":1,"o":8,"addr":"","q":"ok","osm":"La Cata","lat":37.390482,"lng":-5.989393},{"id":34,"n":"Calamocha","d":2,"o":7,"addr":"Plaza de Santiago 12","q":"ok","osm":"Restaurante Calamocha","lat":37.38716,"lng":-6.052761},{"id":35,"n":"Casa Ruiz","d":3,"o":7,"addr":"Sevilla Este (hay varios Casa Ruiz)","q":"aprox","lat":37.405707,"lng":-5.928517,"osm":"Casa Ruiz"},{"id":36,"n":"Catedral","d":0,"o":9,"addr":"","q":"ok","osm":"Cerveceria La catedral","lat":37.386149,"lng":-5.991313},{"id":37,"n":"Sr. Cangrejo","d":1,"o":9,"addr":"Calle Harinas 21, Sevilla","q":"ok","osm":"Señor Cangrejo Restaurante","lat":37.386609,"lng":-5.995689},{"id":38,"n":"La Niña l'Antonio","d":2,"o":8,"addr":"Calle del Ángel 39, Camas","q":"ok","lat":37.404194,"lng":-6.034869,"osm":"Bodega La Niña L'Antonio"},{"id":39,"n":"Posada Del Duque","d":3,"o":8,"addr":"Calle Administrador Gutiérrez Anaya 8","q":"ok","lat":37.40345,"lng":-5.91921,"osm":"La Posada del Duque"},{"id":40,"n":"Ozama","d":4,"o":7,"addr":"Avenida de la Borbolla 59","q":"ok","osm":"Casa Ozama","lat":37.372196,"lng":-5.985116},{"id":41,"n":"Patanchon","d":0,"o":10,"addr":"","q":"ok","osm":"Patanchon","lat":37.386231,"lng":-5.990565},{"id":42,"n":"Tablao Del Arenal","d":1,"o":10,"addr":"","q":"ok","osm":"Tablao El Arenal","lat":37.385099,"lng":-5.996988},{"id":43,"n":"Bodeguita De Sapiens","d":2,"o":9,"addr":"Alameda de Santa Eufemia 136, Tomares","q":"ok","lat":37.374847,"lng":-6.040341,"osm":"Bar Sapiens"},{"id":44,"n":"Antonio Martínez","d":3,"o":9,"addr":"","q":"none"},{"id":45,"n":"Belmonte","d":0,"o":11,"addr":"","q":"ok","osm":"Belmonte Bar","lat":37.386136,"lng":-5.990229},{"id":46,"n":"Catalina Chicarreros","d":1,"o":11,"addr":"","q":"aprox","osm":"Chicarreros","lat":37.388756,"lng":-5.993541},{"id":47,"n":"De La Cruz","d":2,"o":10,"addr":"","q":"none"},{"id":48,"n":"Fernando","d":3,"o":10,"addr":"","q":"none"},{"id":49,"n":"Tomate","d":0,"o":12,"addr":"Calle Mateos Gago 24, Sevilla","q":"ok","osm":"Casa Tomate","lat":37.386115,"lng":-5.990326},{"id":50,"n":"Azabache General Polavieja","d":1,"o":12,"addr":"Calle General Polavieja 6","q":"ok","lat":37.389756,"lng":-5.994836,"osm":"Donaire Azabache"},{"id":51,"n":"Tomaré Tapas","d":2,"o":11,"addr":"","q":"ok","osm":"Tomaré Tapas","lat":37.37477,"lng":-6.052061},{"id":52,"n":"La Espiga","d":3,"o":11,"addr":"Calle Cueva de Menga 3","q":"ok","lat":37.399091,"lng":-5.943864,"osm":"Bar La Espiga"},{"id":53,"n":"La Salina","d":4,"o":8,"addr":"Calle Betis 6","q":"ok","osm":"La Salina","lat":37.385125,"lng":-6.002252},{"id":54,"n":"Sacristia","d":0,"o":13,"addr":"","q":"ok","osm":"La Sacristía","lat":37.386063,"lng":-5.990645},{"id":55,"n":"Cantina Mexicana","d":1,"o":13,"addr":"","q":"ok","osm":"La Cantina Mexica","lat":37.38919,"lng":-5.992983},{"id":56,"n":"Casa Esteban","d":2,"o":12,"addr":"","q":"ok","osm":"Casa Esteban","lat":37.375788,"lng":-6.045203},{"id":57,"n":"La Caldera","d":3,"o":12,"addr":"Avenida de Altamira 15","q":"ok","lat":37.401782,"lng":-5.937536,"osm":"La Caldera"},{"id":58,"n":"Tipico","d":4,"o":9,"addr":"Calle Pagés del Corro 86 (Típico barra de tapas)","q":"aprox","lat":37.383748,"lng":-6.005271,"osm":"Típico"},{"id":59,"n":"Parihuela","d":0,"o":14,"addr":"","q":"ok","osm":"Bodeguita La Parihuela","lat":37.385875,"lng":-5.990256},{"id":60,"n":"Espero Te Esquina","d":1,"o":14,"addr":"","q":"ok","osm":"En La Espero Te Esquina","lat":37.389028,"lng":-5.990454},{"id":61,"n":"Sasha","d":2,"o":13,"addr":"","q":"ok","osm":"SASHA","lat":37.3737,"lng":-6.039225},{"id":62,"n":"El Pantera","d":3,"o":13,"addr":"Calle Eslava 5","q":"ok","lat":37.397608,"lng":-5.996872,"osm":"El Pantera de San Lorenzo"},{"id":63,"n":"Rico","d":4,"o":10,"addr":"Plaza Naranjito de Triana 2 (Bar Casa Rico)","q":"aprox","lat":37.394852,"lng":-5.967553,"osm":"Bar Casa Rico"},{"id":64,"n":"El Librero","d":0,"o":15,"addr":"Pasaje de Andreu 4, Sevilla","q":"ok","osm":"El librero tapas","lat":37.385676,"lng":-5.990216},{"id":65,"n":"Abaceria El Librero 2","d":1,"o":15,"addr":"","q":"ok","osm":"Abacería Salvatierra","lat":37.377293,"lng":-6.006847},{"id":66,"n":"La Caponata","d":2,"o":14,"addr":"","q":"ok","osm":"La caponata","lat":37.372602,"lng":-6.038386},{"id":67,"n":"Abacería Librero","d":0,"o":16,"addr":"","q":"aprox","lat":37.3858,"lng":-5.9904},{"id":68,"n":"Catalina Original","d":1,"o":16,"addr":"Paseo Catalina de Ribera 4","q":"ok","lat":37.385488,"lng":-5.986614,"osm":"Catalina Bar de Tapas"},{"id":69,"n":"La Choza","d":2,"o":15,"addr":"Bormujos","q":"ok","osm":"La Choza de Manuela","lat":37.366638,"lng":-6.085842},{"id":70,"n":"Lieva","d":4,"o":11,"addr":"","q":"none"},{"id":71,"n":"Café Sta. Cruz","d":0,"o":17,"addr":"","q":"ok","osm":"Café Santacruz","lat":37.385233,"lng":-5.991017},{"id":72,"n":"La Quinta","d":1,"o":17,"addr":"Plaza Padre Jerónimo de Córdoba 11","q":"ok","lat":37.393142,"lng":-5.986137,"osm":"La Quinta Brasería"},{"id":73,"n":"Venta Italica","d":2,"o":16,"addr":"","q":"ok","osm":"Gran Venta Italica - Casa Venancio","lat":37.444142,"lng":-6.044103},{"id":74,"n":"Ovejas Negras","d":0,"o":18,"addr":"Calle Hernando Colón 8","q":"ok","osm":"Ovejas Negras","lat":37.387621,"lng":-5.993563},{"id":75,"n":"Gorda De Las Setas","d":1,"o":18,"addr":"Plaza de la Encarnación","q":"ok","osm":"La Gorda De Las Setas","lat":37.393561,"lng":-5.991436},{"id":76,"n":"Casino Aljarafe","d":2,"o":17,"addr":"Av. de la Arboleda, Tomares (Casino Admiral)","q":"aprox","lat":37.372658,"lng":-6.037331,"osm":"Casino Admiral"},{"id":77,"n":"IES Heliópolis","d":3,"o":14,"addr":"Calle Guadalimar","q":"ok","lat":37.355841,"lng":-5.977744,"osm":"IES Heliópolis"},{"id":78,"n":"Mamarracha","d":0,"o":19,"addr":"Calle Hernando Colón 1-3","q":"ok","osm":"La Mamarracha","lat":37.387862,"lng":-5.993587},{"id":79,"n":"Regina","d":1,"o":19,"addr":"","q":"ok","osm":"Bar Regina","lat":37.394542,"lng":-5.9916},{"id":80,"n":"Moderna Bormujos","d":2,"o":18,"addr":"","q":"none"},{"id":81,"n":"Estrella","d":0,"o":20,"addr":"Calle Estrella 3, Sevilla","q":"ok","osm":"Bar Estrella","lat":37.388413,"lng":-5.991458},{"id":82,"n":"Santa Marta","d":1,"o":20,"addr":"","q":"ok","osm":"Santa Marta","lat":37.393876,"lng":-5.993764},{"id":83,"n":"Moderna Tomares","d":2,"o":19,"addr":"Av. de la Arboleda s/n, Tomares","q":"aprox","lat":37.3729,"lng":-6.0369,"osm":"La Moderna"},{"id":84,"n":"Donaire","d":0,"o":21,"addr":"","q":"ok","osm":"Donaire House Bar","lat":37.390042,"lng":-5.990765},{"id":85,"n":"Barra Baja","d":1,"o":21,"addr":"Calle Javier Lasso de la Vega 14","q":"ok","lat":37.393943,"lng":-5.995213,"osm":"Barra Baja"},{"id":86,"n":"La Barra De Marea Viva","d":2,"o":20,"addr":"","q":"none"},{"id":87,"n":"Catalina La Barra","d":0,"o":22,"addr":"Plaza de la Alfalfa 9","q":"ok","lat":37.390191,"lng":-5.990632,"osm":"Catalina La Barra"},{"id":88,"n":"Barajas 20 (ECI)","d":1,"o":22,"addr":"Calle Gonzalo Jiménez de Quesada, Sevilla","q":"ok","osm":"Barajas 20","lat":37.391998,"lng":-6.009712},{"id":89,"n":"Brunilda","d":3,"o":15,"addr":"","q":"ok","osm":"La Brunilda","lat":37.388325,"lng":-5.999406},{"id":90,"n":"Rinconcillo","d":0,"o":23,"addr":"Calle Gerona 40, Sevilla","q":"ok","osm":"El Rinconcillo","lat":37.393341,"lng":-5.988294},{"id":91,"n":"Palo Santo","d":1,"o":23,"addr":"","q":"ok","osm":"Palo Santo","lat":37.395059,"lng":-5.99729},{"id":92,"n":"Antojo +5","d":3,"o":16,"addr":"Calle Calatrava 44","q":"ok","osm":"Bar Antojo","lat":37.402897,"lng":-5.994873},{"id":93,"n":"El Caserio","d":0,"o":24,"addr":"Calle Acetres 7","q":"ok","osm":"Er Caserío","lat":37.391346,"lng":-5.993259},{"id":94,"n":"Eslava","d":1,"o":24,"addr":"Calle Eslava 3","q":"ok","osm":"Eslava","lat":37.397549,"lng":-5.996924},{"id":95,"n":"Milongas +2","d":3,"o":17,"addr":"Calle Luis de Morales 32, Sevilla","q":"ok","osm":"Milonga's","lat":37.383558,"lng":-5.973583},{"id":96,"n":"Soportales","d":0,"o":25,"addr":"","q":"ok","osm":"Los Soportales","lat":37.389913,"lng":-5.993267},{"id":97,"n":"El Sardinero","d":1,"o":25,"addr":"","q":"ok","osm":"Cafe Bar El Sardinero","lat":37.396968,"lng":-5.996319},{"id":98,"n":"Jaramillo","d":2,"o":21,"addr":"","q":"ok","osm":"Jaramillo Tapas","lat":37.380335,"lng":-6.043332},{"id":99,"n":"La Guasa Sevillana","d":0,"o":26,"addr":"Calle Imagen 5","q":"ok","lat":37.39291,"lng":-5.990909,"osm":"La Guasa Sevillana"},{"id":100,"n":"Ostras Y Puñales","d":1,"o":26,"addr":"","q":"none"},{"id":101,"n":"Maria Castaña","d":2,"o":22,"addr":"Av. de las Civilizaciones 67, Mairena del Aljarafe","q":"ok","lat":37.341867,"lng":-6.057404,"osm":"Bar Mariacastaña"},{"id":102,"n":"Agustin","d":0,"o":27,"addr":"","q":"ok","osm":"Agustin Bar","lat":37.389543,"lng":-5.993188},{"id":103,"n":"Solito Posto","d":1,"o":27,"addr":"","q":"ok","osm":"Al Solito Posto","lat":37.397195,"lng":-5.994486},{"id":104,"n":"Chantarela","d":2,"o":23,"addr":"Av. de las Civilizaciones 59, Mairena del Aljarafe","q":"ok","lat":37.341676,"lng":-6.057706,"osm":"Chantarela"},{"id":105,"n":"Universal","d":0,"o":28,"addr":"","q":"ok","osm":"Universal People Bar","lat":37.389499,"lng":-5.992931},{"id":106,"n":"Disparate","d":1,"o":28,"addr":"","q":"ok","osm":"El Disparate","lat":37.398492,"lng":-5.994184},{"id":107,"n":"Bonanza","d":2,"o":24,"addr":"Calle Managua 5, Dos Hermanas","q":"aprox","lat":37.286129,"lng":-5.935735,"osm":"Bar Bonanza"},{"id":108,"n":"Paco Pepe","d":0,"o":29,"addr":"","q":"ok","osm":"Paco-Pepe Bar","lat":37.389349,"lng":-5.99285},{"id":109,"n":"Al Aljibe","d":1,"o":29,"addr":"76, Sevilla","q":"ok","osm":"Al Aljibe","lat":37.398534,"lng":-5.993253},{"id":110,"n":"Alambique","d":2,"o":25,"addr":"Avenida del Jardinillo Bloque 29 Local 4, Mairena del Aljarafe","q":"ok","osm":"Taberna Alambique","lat":37.340798,"lng":-6.059024},{"id":111,"n":"Luca's City","d":0,"o":30,"addr":"Calle Francos 11  Sevilla","q":"ok","osm":"Lucas city","lat":37.389262,"lng":-5.992779},{"id":112,"n":"Lalola Y Trattoria","d":1,"o":30,"addr":"Calle Marco Sancho 1 (Lalola de Javi Abascal)","q":"aprox","lat":37.397476,"lng":-5.992031,"osm":"Lalola"},{"id":113,"n":"Moana","d":2,"o":26,"addr":"","q":"ok","osm":"Moana","lat":37.341413,"lng":-6.059118},{"id":114,"n":"Habanita","d":0,"o":31,"addr":"Calle Golfo 3","q":"ok","osm":"Habanita","lat":37.390745,"lng":-5.991346},{"id":115,"n":"El Antojo","d":2,"o":27,"addr":"Avenida de la filosofía 20, local 5","q":"ok","osm":"El Antojo","lat":37.340464,"lng":-6.059492},{"id":116,"n":"Hotel Europa","d":0,"o":32,"addr":"Calle Jimios 5","q":"ok","lat":37.38755,"lng":-5.995415,"osm":"Hotel Europa"},{"id":117,"n":"Macareno","d":1,"o":31,"addr":"","q":"ok","osm":"Casa Macareno","lat":37.400607,"lng":-5.988381},{"id":118,"n":"Lobo López","d":0,"o":33,"addr":"","q":"ok","osm":"Lobo López","lat":37.390063,"lng":-5.996141},{"id":119,"n":"Soto","d":1,"o":32,"addr":"Calle San Luis 101","q":"ok","lat":37.401173,"lng":-5.988952,"osm":"Bodega Soto"},{"id":120,"n":"Azúa","d":2,"o":28,"addr":"Av. de la Filosofía 32, Mairena del Aljarafe","q":"ok","lat":37.342001,"lng":-6.057518,"osm":"Azúa Wine & Food"},{"id":121,"n":"El Favorito","d":0,"o":34,"addr":"","q":"ok","osm":"El Favorito","lat":37.387795,"lng":-5.995155},{"id":122,"n":"Lola Alameda","d":1,"o":33,"addr":"Alameda de Hércules 58","q":"ok","lat":37.400217,"lng":-5.993161,"osm":"Lola por Dios Alameda"},{"id":123,"n":"Anónimo","d":2,"o":29,"addr":"Av. de Clara Campoamor 16, Mairena del Aljarafe","q":"ok","lat":37.34151,"lng":-6.056152,"osm":"Restaurante Anónimo"},{"id":124,"n":"Torres Y García","d":0,"o":35,"addr":"Calle Harinas 2-4","q":"ok","osm":"Torres y García","lat":37.387439,"lng":-5.995579},{"id":125,"n":"Paquita Pucheros","d":1,"o":34,"addr":"","q":"none"},{"id":126,"n":"Sideral","d":2,"o":30,"addr":"Calle Galileo Galilei 5, Mairena del Aljarafe","q":"ok","osm":"Sideral Bar","lat":37.341578,"lng":-6.055613},{"id":127,"n":"Gorda Del Arenal","d":0,"o":36,"addr":"","q":"none"},{"id":128,"n":"La Chalá","d":1,"o":35,"addr":"","q":"ok","osm":"La Chalá","lat":37.393544,"lng":-6.001353},{"id":129,"n":"Pepe Hillo","d":0,"o":37,"addr":"","q":"ok","osm":"Pepe Hillo","lat":37.386796,"lng":-5.998787},{"id":130,"n":"Inchausti","d":1,"o":36,"addr":"Calle Tomás de Ibarra 10","q":"ok","lat":37.38482,"lng":-5.994609,"osm":"La Barra de Inchausti"},{"id":131,"n":"El Tenedor Del Mono","d":2,"o":31,"addr":"Rotonda de la Era, Edificio Rotonda local 2, Tomares","q":"ok","lat":37.3782,"lng":-6.043098,"osm":"El Tenedor del Mono"},{"id":132,"n":"Baratillo","d":0,"o":38,"addr":"","q":"ok","osm":"Baratillo","lat":37.386718,"lng":-5.997851},{"id":133,"n":"La Chunga (Marabunda)","d":1,"o":37,"addr":"Calle Arjona 13","q":"ok","lat":37.388686,"lng":-6.001975,"osm":"La Chunga"},{"id":134,"n":"Algazara","d":2,"o":32,"addr":"Polígono La Isla, Dos Hermanas","q":"aprox","lat":37.282222,"lng":-5.99,"osm":"Algazara"},{"id":135,"n":"Jaime Alpresa","d":0,"o":39,"addr":"","q":"ok","osm":"Jaime Alpresa","lat":37.38664,"lng":-5.997622},{"id":136,"n":"Gorda De Los Jardines","d":1,"o":38,"addr":"Paseo Catalina de Ribera 5","q":"ok","lat":37.385462,"lng":-5.986451,"osm":"La Gorda de los Jardines"},{"id":137,"n":"Avareo","d":2,"o":33,"addr":"Av. del Olivar 33, Tomares","q":"ok","lat":37.375534,"lng":-6.054486,"osm":"Avareo"},{"id":138,"n":"Postiguillo","d":0,"o":40,"addr":"Calle Dos de Mayo 2","q":"ok","osm":"Postiguillo","lat":37.385235,"lng":-5.995116},{"id":139,"n":"Gloria","d":1,"o":39,"addr":"Calle Marqués de Paradas, Sevilla","q":"ok","osm":"Gloria Bendita","lat":37.392879,"lng":-6.001962},{"id":140,"n":"Gorda De Las Delicias","d":0,"o":41,"addr":"Paseo de las Delicias 3","q":"ok","osm":"La Gorda de las Delicias","lat":37.382051,"lng":-5.995454},{"id":141,"n":"Casa Inquieta","d":1,"o":40,"addr":"Calle Zaragoza 20","q":"ok","lat":37.388493,"lng":-5.998105,"osm":"Casa Inquieta"},{"id":142,"n":"Los García","d":0,"o":42,"addr":"","q":"none"},{"id":143,"n":"El Patio De Cuna","d":1,"o":41,"addr":"","q":"ok","osm":"El Patio de Cuna","lat":37.390564,"lng":-5.993684},{"id":144,"n":"Castizo","d":0,"o":43,"addr":"","q":"ok","osm":"Castizo","lat":37.389022,"lng":-5.999036}];
 let ED=(()=>{try{return JSON.parse(localStorage.getItem('rv_edit'))||{}}catch(e){return {}}})();
 ED.order=ED.order||{};ED.del=ED.del||[];ED.add=ED.add||[];ED.day=ED.day||{};
 let BARS=[],BY={};
@@ -190,7 +396,7 @@ const CAT=[{"b":"Torres Icons","n":"Viña Sol","y":"2024","f":"18,7 cl","u":24,"
 let orders=store.get('rv_orders',{}), disc=store.get('rv_disc',{}), usz=store.get('rv_usz',{});
 const U=p=>p.u||usz[p.id]||0; const pc=n=>String(n).replace('.',',');
 const okey=id=>today+'_'+id;
-const fmt=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const fmt=n=>{const s=(+n||0).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});const [i,d]=s.split(',');return i.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+d+' €'};
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const SYN=[[/\bczas?\b\.?/,'crianza'],[/\brvas?\b\.?/,'reserva'],[/\bg\.? ?rva/,'gran reserva'],[/(¾|3\/4)/,'75cl 75 cl'],[/\bbco\b/,'blanco'],[/\bpx\b/,'pedro ximenez'],[/magnum/,'1,5 1.5'],[/\bbot\b/,'botella']];
 CAT.forEach(p=>{let s=norm([p.n,p.b,p.f,p.y,p.f.replace(' cl','cl')].join(' '));SYN.forEach(([r,w])=>{if(r.test(s))s+=' '+w});p.s=' '+s.replace(/[^a-z0-9.,/+ ]/g,' ')});
@@ -293,9 +499,10 @@ const layer=L.layerGroup().addTo(map);
 let markers={}, route=null, placing=null, meMarker=null, watchId=null;
 const coords=b=>pos[b.id]||(b.lat?[b.lat,b.lng]:null);
 function pinIcon(n,state){
-  const col=state==='done'?'#2f7d4f':state==='aprox'?'#c27a12':'#6b1530';
-  return L.divIcon({className:'',iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38],
-    html:`<div class="pin"><svg viewBox="0 0 34 44"><path d="M17 43C17 43 3 27 3 16a14 14 0 1 1 28 0c0 11-14 27-14 27z" fill="${col}" stroke="#fff" stroke-width="2"/></svg><span>${n}</span></div>`});
+  const col=state==='done'?'#1f9d63':state==='aprox'?'#c27400':'#8a1c40';
+  const inner=state==='done'?'<path d="M10 15.5l3.4 3.4L20 12.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>':'<circle cx="15" cy="15" r="5" fill="#fff"/>';
+  return L.divIcon({className:'',iconSize:[30,40],iconAnchor:[15,39],popupAnchor:[0,-34],
+    html:`<div class="pin"><svg viewBox="0 0 30 40"><path d="M15 39C15 39 2 24.5 2 14.5a13 13 0 1 1 26 0C28 24.5 15 39 15 39z" fill="${col}" stroke="#fff" stroke-width="2"/>${inner}</svg></div>`});
 }
 function gmaps(b){const c=coords(b);return c&&(pos[b.id]||(b.q!=='none'&&b.q!=='aprox'))?`https://www.google.com/maps/dir/?api=1&destination=${c[0]},${c[1]}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.n+' Sevilla')}`}
 function popup(b){
@@ -304,7 +511,7 @@ function popup(b){
   <div class="meta">${DAYS[b.d]} · ${ZONES[b.d]} · parada ${b.o}${b.addr?'<br>'+esc(b.addr):''}<br>${st}</div>
   ${ordSummary(b.id)}<div class="acts"><button class="ord" data-ord="${b.id}">${orders[okey(b.id)]&&Object.keys(orders[okey(b.id)].items).length?'Ver / editar pedido':'+ Añadir pedido'}</button><a class="go" href="${gmaps(b)}" target="_blank" rel="noopener">Cómo llegar</a>
   <button class="chk ${done[b.id]?'on':''}" data-chk="${b.id}">${done[b.id]?'✓ Visitado':'Marcar visitado'}</button>
-  <button class="mv" data-mv="${b.id}">Mover chincheta</button></div>
+  <button class="mv" data-mv="${b.id}">Corregir ubicación en el mapa</button></div>
   <textarea data-note="${b.id}" placeholder="Notas (contacto, horario…)">${esc(notes[b.id]||'')}</textarea></div>`;
 }
 function render(keep){
@@ -316,10 +523,10 @@ function render(keep){
   placed.forEach(b=>{
     const c=coords(b); pts.push(c);
     const st=done[b.id]?'done':(b.q==='aprox'&&!pos[b.id])?'aprox':'ok';
-    const m=L.marker(c,{icon:pinIcon(b.o,st),title:b.n}).bindPopup(()=>popup(b),{maxWidth:280});
+    const m=L.marker(c,{icon:pinIcon(b.o,st),title:b.n}).bindPopup(()=>popup(b),{maxWidth:290,autoPanPaddingTopLeft:[64,16],autoPanPaddingBottomRight:[16,16]});
     m.addTo(layer); markers[b.id]=m;
   });
-  if(pts.length>1){route=L.polyline(pts,{color:'#6b1530',weight:3,opacity:.75,dashArray:'8 8',lineCap:'round'}).addTo(layer)}
+  if(pts.length>1){route=L.polyline(pts,{color:'#8a1c40',weight:4,opacity:.55,dashArray:'1 9',lineCap:'round'}).addTo(layer)}
   map.invalidateSize();
   if(pts.length&&!keep){const bb=L.latLngBounds(pts).pad(0.12);map.fitBounds(bb,{maxZoom:16,animate:false});clearTimeout(render.ft);render.ft=setTimeout(()=>{map.invalidateSize();map.fitBounds(bb,{maxZoom:16,animate:false})},350)}
   const li=b=>`<li class="it ${done[b.id]?'done':''} ${coords(b)?'':'none'}" data-id="${b.id}"><span class="num">${b.o}</span><div><div class="nm">${((ED.code||{})[b.id]||b.code)?`<span class="sub">${esc((ED.code||{})[b.id]||b.code)}</span> `:''}${esc(b.n)}${(b.q==='aprox'&&!pos[b.id])?'<span class="tag">aprox.</span>':''}</div><div class="sub">${ordLines(b.id)?`<span class="oi">Pedido: ${ordLines(b.id)} prod.</span> · `:''}${coords(b)?esc(b.addr||'Ver en el mapa'):'Toca para colocarla en el mapa'}</div>${barOrders(b.id).length?`<button class="hbtn ${openHist.has(b.id)?'on':''}" data-hist="${b.id}">Historial · ${barOrders(b.id).length} pedido${barOrders(b.id).length>1?'s':''} · último ${new Date(barOrders(b.id)[0].date+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})}</button>${openHist.has(b.id)?`<div class="hist">${histHTML(b.id)}</div>`:''}`:''}<div class="ectl"><button class="mv2" data-up="${b.id}" aria-label="Subir">↑</button><button class="mv2" data-dn="${b.id}" aria-label="Bajar">↓</button><select data-dd="${b.id}" aria-label="Día">${DAYS.map((x,j)=>`<option value="${j}" ${j===b.d?'selected':''}>${x}</option>`).join('')}</select><input class="code" data-code="${b.id}" value="${esc((ED.code||{})[b.id]||b.code||'')}" placeholder="Código" inputmode="numeric" aria-label="Código de cliente"><button data-pl="${b.id}">${coords(b)?'Mover':'Ubicar'}</button><button class="del" data-del="${b.id}">Eliminar</button></div></div></li>`;
@@ -377,7 +584,198 @@ $('list').addEventListener('input',onCode);$('nlist').addEventListener('input',o
 $('addf').addEventListener('submit',e=>{e.preventDefault();const n=$('an').value.trim();if(!n)return;const d=+$('day').value;
   const id=Date.now();ED.add.push({id,n,d,addr:$('aa').value.trim(),q:'none',o:999});const ids=BARS.filter(b=>b.d===d).map(b=>b.id);ED.order[d]=[...ids,id];saveED();
   $('an').value='';$('aa').value='';render(true);toast(`«${n}» añadido. Pulsa «Ubicar» para ponerlo en el mapa`,4000)});
-$('edit').onclick=()=>{editing=!editing;document.body.classList.toggle('editing',editing);$('edit').classList.toggle('on',editing);$('edit').textContent=editing?'✓ Hecho':'✎ Editar';if(editing&&innerWidth<760){document.querySelector('main').classList.add('big');setTimeout(()=>map.invalidateSize(),300)}};
+$('edit').onclick=()=>{editing=!editing;document.body.classList.toggle('editing',editing);$('edit').classList.toggle('on',editing);$('edit').textContent=editing?'Hecho':'Editar';if(editing&&innerWidth<760){document.querySelector('main').classList.add('big');setTimeout(()=>map.invalidateSize(),300)}};
+/* ---------- historial y estadísticas ---------- */
+let stPer='all', stSort='veces', stMore={w:false,c:false,h:false}, stData=null;
+const PERS=[['7','7 días',7],['30','30 días',30],['90','90 días',90],['365','1 año',365],['all','Todo',0]];
+const grp=s=>{const [i,d]=s.split(',');return i.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(d?','+d:'')};
+const nf=(n,d=1)=>grp((+n||0).toLocaleString('es-ES',{maximumFractionDigits:d,useGrouping:false}));
+const fmt0=n=>nf(n,0)+' €';
+const dshort=d=>new Date(d+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+const dayDiff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const addDays=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.toLocaleDateString('sv-SE')};
+const monday=d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()-((x.getDay()+6)%7));return x.toLocaleDateString('sv-SE')};
+const barName=id=>(BY[id]||BASE.find(b=>b.id===id)||ED.add.find(b=>b.id===id)||{n:'Cliente eliminado'}).n;
+const inPer=d=>{const p=PERS.find(x=>x[0]===stPer);return !p[2]||dayDiff(d,today)<p[2]};
+const plural=(n,s,p)=>n===1?s:(p||s+'s');
+
+function flatOrders(){
+  return Object.entries(orders).map(([k,o])=>{
+    const i=k.indexOf('_'),date=k.slice(0,i),id=+k.slice(i+1);
+    let eur=0,gross=0,bot=0,unk=0,free=0;const lines=[];
+    for(const [pid,it] of Object.entries(o.items||{})){
+      const s=snap(pid,it),pu=s.p*(1-(it.d||0)/100);
+      const b=it.t==='caja'?(s.u?it.q*s.u:null):it.q;
+      const e=b!=null?b*pu:0,g=b!=null?b*s.p:0;
+      if(b==null)unk++;else bot+=b;
+      eur+=e;gross+=g;free+=it.b0c||0;
+      lines.push({pid,it,s,b,e});
+    }
+    return {date,id,name:barName(id),eur,gross,bot,unk,free,lines,n:lines.length};
+  }).sort((a,b)=>b.date.localeCompare(a.date)||b.eur-a.eur);
+}
+
+function computeStats(){
+  const ALL=flatOrders(),L=ALL.filter(o=>inPer(o.date)),n=L.length;
+  const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
+  const eur=sum(L,o=>o.eur),gross=sum(L,o=>o.gross),lines=sum(L,o=>o.n),bot=sum(L,o=>o.bot),free=sum(L,o=>o.free),unk=sum(L,o=>o.unk);
+  const tk=L.map(o=>o.eur).sort((a,b)=>a-b);
+  const med=n?(n%2?tk[(n-1)/2]:(tk[n/2-1]+tk[n/2])/2):0;
+  // vinos
+  const W={};
+  L.forEach(o=>o.lines.forEach(l=>{
+    const w=W[l.pid]||(W[l.pid]={pid:l.pid,s:l.s,veces:0,bot:0,eur:0,cl:new Set()});
+    w.veces++;w.bot+=l.b||0;w.eur+=l.e;w.cl.add(o.id);
+  }));
+  // clientes (frecuencia con todo el historial)
+  const C={};
+  ALL.forEach(o=>{const c=C[o.id]||(C[o.id]={id:o.id,name:o.name,dates:[],eur:0,n:0});c.dates.push(o.date);if(inPer(o.date)){c.eur+=o.eur;c.n++}});
+  Object.values(C).forEach(c=>{c.dates=[...new Set(c.dates)].sort();c.last=c.dates[c.dates.length-1];
+    c.freq=c.dates.length>1?dayDiff(c.dates[0],c.last)/(c.dates.length-1):null;c.since=dayDiff(c.last,today)});
+  const freqs=Object.values(C).filter(c=>c.freq).map(c=>c.freq);
+  const avgFreq=freqs.length?sum(freqs,x=>x)/freqs.length:null;
+  const dormant=Object.values(C).filter(c=>c.since>=(c.freq?Math.max(21,Math.round(c.freq*1.5)):30))
+    .sort((a,b)=>(b.since/(b.freq||30))-(a.since/(a.freq||30)));
+  // días de la semana
+  const WDc=Array.from({length:7},()=>({n:0,eur:0}));
+  L.forEach(o=>{const w=new Date(o.date+'T12:00').getDay();WDc[w].n++;WDc[w].eur+=o.eur});
+  // últimas 12 semanas
+  const m0=monday(today),WK=[];
+  for(let i=11;i>=0;i--)WK.push({w:addDays(m0,-7*i),n:0,eur:0});
+  ALL.forEach(o=>{const k=WK.find(x=>x.w===monday(o.date));if(k){k.n++;k.eur+=o.eur}});
+  // bodegas
+  const B={};
+  L.forEach(o=>o.lines.forEach(l=>{const k=l.s.b||'Sin bodega';const b=B[k]||(B[k]={b:k,eur:0,veces:0});b.eur+=l.e;b.veces++}));
+  // visitas → pedido
+  let vis=0,visOrd=0;
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith('rv_done_'))continue;
+    const d=k.slice(8);if(!inPer(d))continue;const v=JSON.parse(localStorage.getItem(k))||{};
+    for(const id in v)if(v[id]){vis++;if(orders[d+'_'+id])visOrd++}}}catch(e){}
+  return {ALL,L,n,eur,gross,lines,bot,free,unk,med,W,C,avgFreq,dormant,WDc,WK,B,vis,visOrd,
+    clients:new Set(L.map(o=>o.id)).size};
+}
+
+function rankRow(i,title,val,pct,sub,attrs=''){
+  return `<li class="rk"${attrs}>${i!=null?`<span class="rkn">${i}</span>`:''}<div class="rkm"><div class="rkt"><b>${title}</b><span>${val}</span></div><div class="rkbar"><i style="width:${Math.max(0,Math.min(100,pct))}%"></i></div>${sub?`<div class="rks">${sub}</div>`:''}</div></li>`;
+}
+
+function renderStats(){
+  const S=stData=computeStats();
+  $('stSub').textContent=S.ALL.length?`${S.ALL.length} ${plural(S.ALL.length,'pedido')} guardados en este dispositivo`:'Sin pedidos todavía';
+  $('stPer').innerHTML=PERS.map(([k,l])=>`<button data-per="${k}" class="${k===stPer?'on':''}">${l}</button>`).join('');
+  if(!S.ALL.length){$('stBody').innerHTML=`<div class="empty"><b>Aún no hay pedidos</b>Cuando guardes pedidos desde el mapa aparecerán aquí su historial y las estadísticas.</div>`;return}
+  const n=S.n,h=[];
+  const kpi=(l,v,s)=>`<div class="kpi"><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
+  h.push(`<div class="kpis">
+    ${kpi('Pedidos',nf(n,0),`${S.clients} ${plural(S.clients,'cliente')}`)}
+    ${kpi('Facturación',fmt0(S.eur),'aprox. sin IVA, con dto.')}
+    ${kpi('Ticket medio',n?fmt0(S.eur/n):'—',n?`mediana ${fmt0(S.med)}`:'')}
+    ${kpi('Productos / pedido',n?nf(S.lines/n):'—',`${Object.keys(S.W).length} vinos distintos`)}
+    ${kpi('Botellas / pedido',n?nf(S.bot/n,0):'—',`${nf(S.bot,0)} bot. en total`)}
+    ${kpi('Descuento medio',S.gross?nf((1-S.eur/S.gross)*100)+' %':'—',`${nf(S.free,0)} bot. sin cargo`)}
+    ${kpi('Pedidos / cliente',S.clients?nf(n/S.clients):'—',S.avgFreq?`piden cada ${nf(S.avgFreq,0)} días`:'frecuencia: aún sin datos')}
+    ${kpi('Visita → pedido',S.vis?nf(S.visOrd/S.vis*100,0)+' %':'—',S.vis?`${S.visOrd} de ${S.vis} visitas`:'marca visitas para medirlo')}
+  </div>`);
+  if(!n)h.push(`<div class="card full empty sm"><b>Sin pedidos en este periodo</b>Elige un periodo más amplio arriba.</div>`);
+
+  // vinos
+  if(n){
+    const key=stSort,ws=Object.values(S.W).sort((a,b)=>b[key]-a[key]||b.eur-a.eur),mx=ws[0]?ws[0][key]||1:1;
+    const val=w=>key==='veces'?`${w.veces} ${plural(w.veces,'vez','veces')}`:key==='bot'?`${nf(w.bot,0)} bot.`:fmt0(w.eur);
+    const shown=stMore.w?ws:ws.slice(0,10);
+    h.push(`<div class="card full"><div class="ch"><h3>Vinos más pedidos</h3><span class="seg">${[['veces','Veces'],['bot','Botellas'],['eur','Importe']].map(([k,l])=>`<button data-wsort="${k}" class="${k===key?'on':''}">${l}</button>`).join('')}</span></div>
+      <ol class="rkl">${shown.map((w,i)=>rankRow(i+1,esc(w.s.n)+(w.s.f&&!w.s.f.startsWith('ref')&&!norm(w.s.n).includes(norm(w.s.f).replace(' ',''))?` <small>${esc(w.s.f)}</small>`:''),val(w),w[key]/mx*100,
+        esc([w.s.b,w.s.f,w.s.y].filter(Boolean).join(' · '))+` · ${w.veces} ${plural(w.veces,'pedido')} · ${nf(w.bot,0)} bot. · ${fmt0(w.eur)} · ${w.cl.size} ${plural(w.cl.size,'cliente')}`)).join('')}</ol>
+      ${ws.length>10?`<button class="smore" data-more="w">${stMore.w?'Ver menos':`Ver los ${ws.length} vinos`}</button>`:''}</div>`);
+
+    // clientes
+    const cs=Object.values(S.C).filter(c=>c.n).sort((a,b)=>b.eur-a.eur),cm=cs[0]?cs[0].eur||1:1;
+    const cshow=stMore.c?cs:cs.slice(0,8);
+    h.push(`<div class="card"><div class="ch"><h3>Mejores clientes</h3></div>
+      <ol class="rkl">${cshow.map((c,i)=>rankRow(i+1,esc(c.name),fmt0(c.eur),c.eur/cm*100,
+        `${c.n} ${plural(c.n,'pedido')} · ticket ${fmt0(c.eur/c.n)} · último ${dshort(c.last)}${c.freq?` · cada ${nf(c.freq,0)} días`:''}`,` data-goto="${c.id}"`)).join('')}</ol>
+      ${cs.length>8?`<button class="smore" data-more="c">${stMore.c?'Ver menos':`Ver los ${cs.length} clientes`}</button>`:''}</div>`);
+  }
+
+  // clientes a recuperar (todo el historial)
+  const dm=S.dormant.slice(0,8);
+  h.push(`<div class="card${n?'':' full'}"><div class="ch"><h3>Clientes a recuperar</h3></div><p class="cs">Llevan más tiempo del habitual sin hacer pedido.</p>
+    ${dm.length?`<ol class="rkl">${dm.map(c=>`<li class="rk dorm" data-goto="${c.id}"><div class="rkm"><div class="rkt"><b>${esc(c.name)}</b><span class="tag">hace ${c.since} días</span></div>
+      <div class="rks">${c.freq?`solía pedir cada ${nf(c.freq,0)} días · `:''}${c.dates.length} ${plural(c.dates.length,'pedido')} · último ${fdate(c.last)}</div></div></li>`).join('')}</ol>`
+      :`<div class="ok-msg">Todos tus clientes están al día.</div>`}</div>`);
+
+  if(n){
+    // día de la semana
+    const order=[1,2,3,4,5,6,0].filter(d=>d<6&&d>0||S.WDc[d].n),wm=Math.max(...order.map(d=>S.WDc[d].eur),1);
+    const best=order.reduce((a,d)=>S.WDc[d].eur>S.WDc[a].eur?d:a,order[0]);
+    h.push(`<div class="card"><div class="ch"><h3>Por día de la semana</h3></div><p class="cs">El ${['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][best]} es tu mejor día.</p>
+      <ol class="rkl">${order.map(d=>rankRow(null,['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d],fmt0(S.WDc[d].eur),S.WDc[d].eur/wm*100,
+        `${S.WDc[d].n} ${plural(S.WDc[d].n,'pedido')}${S.WDc[d].n?` · ticket ${fmt0(S.WDc[d].eur/S.WDc[d].n)}`:''}`)).join('')}</ol></div>`);
+
+    // bodegas
+    const bs=Object.values(S.B).sort((a,b)=>b.eur-a.eur),bm=bs[0]?bs[0].eur||1:1;
+    h.push(`<div class="card"><div class="ch"><h3>Bodegas</h3></div><p class="cs">Peso de cada bodega en la facturación.</p>
+      <ol class="rkl">${bs.slice(0,8).map((b,i)=>rankRow(i+1,esc(b.b),S.eur?nf(b.eur/S.eur*100,0)+' %':'—',b.eur/bm*100,`${fmt0(b.eur)} · ${b.veces} ${plural(b.veces,'línea')}`)).join('')}</ol></div>`);
+  }
+
+  // evolución semanal (siempre últimas 12 semanas)
+  const wmx=Math.max(...S.WK.map(w=>w.eur),0),mi=S.WK.findIndex(w=>w.eur===wmx&&wmx>0);
+  h.push(`<div class="card full"><div class="ch"><h3>Últimas 12 semanas</h3></div><p class="cs">Facturación por semana. Pasa el dedo o el ratón por una barra para ver el detalle.</p>
+    <div class="wk">${S.WK.map((w,i)=>`<div class="wkc${w.eur?'':' z'}${i<3?' l':i>8?' r':''}" tabindex="0" data-tip="Semana del ${dshort(w.w)}: ${w.n} ${plural(w.n,'pedido')} · ${fmt0(w.eur)}">${i===mi?`<em>${fmt0(w.eur)}</em>`:''}<i style="height:${wmx?Math.max(w.eur/wmx*100,w.eur?3:0):0}%"></i></div>`).join('')}</div>
+    <div class="wkl">${S.WK.map((w,i)=>`<span>${i%2===1||i===11?dshort(w.w):''}</span>`).join('')}</div></div>`);
+
+  // historial
+  h.push(`<div class="card full"><div class="ch"><h3>Historial de pedidos</h3></div>
+    <input id="stQ" class="stq" type="search" placeholder="Buscar cliente o vino…" autocomplete="off" value="${esc($('stQ')?$('stQ').value:'')}">
+    <div id="stHist"></div></div>`);
+  if(S.unk)h.push(`<p class="note">${S.unk} ${plural(S.unk,'línea')} en cajas sin botellas/caja conocidas no ${S.unk>1?'suman':'suma'} en importes ni botellas.</p>`);
+  $('stBody').innerHTML=`<div class="stg">${h.join('')}</div>`;
+  renderHist();
+}
+
+function renderHist(){
+  const S=stData;if(!S||!$('stHist'))return;
+  const toks=norm($('stQ').value).split(/\s+/).filter(Boolean);
+  let L=S.L.filter(o=>!toks.length||toks.every(t=>norm(o.name+' '+o.lines.map(l=>l.s.n+' '+l.s.b).join(' ')).includes(t)));
+  const total=L.length;if(!stMore.h)L=L.slice(0,30);
+  let h='',lastM='';
+  L.forEach(o=>{const m=new Date(o.date+'T12:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+    if(m!==lastM){h+=`<div class="hd">${m}</div>`;lastM=m}
+    h+=`<details class="hx"><summary><div><b>${esc(o.name)}</b><span>${esc(fdate(o.date))} · ${o.n} ${plural(o.n,'producto')}${o.bot?` · ${nf(o.bot,0)} bot.`:''}${o.free?` · +${o.free} S/C`:''}</span></div><strong>${fmt(o.eur)}</strong></summary>
+      <ul>${o.lines.map(l=>`<li><span>${esc(itTxt(l.pid,l.it))}</span><span>${l.b!=null?fmt(l.e):'—'}</span></li>`).join('')}</ul></details>`;
+  });
+  if(!total)h=`<div class="empty sm">${toks.length?'Nada coincide con la búsqueda.':'No hay pedidos en este periodo.'}</div>`;
+  else if(total>30)h+=`<button class="smore" data-more="h">${stMore.h?'Ver menos':`Ver los ${total} pedidos`}</button>`;
+  $('stHist').innerHTML=h;
+}
+
+function exportCSV(){
+  const L=flatOrders().filter(o=>inPer(o.date));
+  if(!L.length){toast('No hay pedidos que exportar');return}
+  const rows=[['Fecha','Cliente','Código','Producto','Bodega','Formato','Añada','Cantidad','Tipo','Botellas','Precio','Dto %','Importe','Sin cargo']];
+  L.forEach(o=>{const code=(ED.code||{})[o.id]||'';o.lines.forEach(l=>rows.push([o.date,o.name,code,l.s.n,l.s.b,l.s.f,l.s.y,l.it.q,
+    l.it.t==='caja'?'caja':(l.s.unit==='ud'?'ud':'bot'),l.b??'',pc(l.s.p),l.it.d?pc(l.it.d):'',l.b!=null?pc(l.e.toFixed(2)):'',l.it.b0c||'']))});
+  const csv='﻿'+rows.map(r=>r.map(v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`pedidos_${today}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  toast('CSV descargado');
+}
+
+function openStats(){stMore={w:false,c:false,h:false};if($('stQ'))$('stQ').value='';$('stats').classList.add('open');map.closePopup();renderStats();$('stBody').scrollTop=0}
+function closeStats(){$('stats').classList.remove('open')}
+$('statsBtn').onclick=openStats;
+$('stClose').onclick=closeStats;
+$('stCsv').onclick=exportCSV;
+$('stats').addEventListener('click',e=>{
+  const p=e.target.closest('[data-per]');if(p){stPer=p.dataset.per;stMore={w:false,c:false,h:false};renderStats();return}
+  const s=e.target.closest('[data-wsort]');if(s){stSort=s.dataset.wsort;renderStats();return}
+  const m=e.target.closest('[data-more]');if(m){const k=m.dataset.more;stMore[k]=!stMore[k];k==='h'?renderHist():renderStats();return}
+  const g=e.target.closest('[data-goto]');if(g){const id=+g.dataset.goto,b=BY[id];if(!b){toast('Este cliente ya no está en la ruta');return}
+    closeStats();$('day').value=b.d;render();const c=coords(b);if(c&&markers[id]){map.setView(c,16);markers[id].openPopup()}else toast(`«${b.n}» no tiene ubicación en el mapa`)}
+});
+$('stats').addEventListener('input',e=>{if(e.target.id==='stQ'){clearTimeout(renderHist.t);renderHist.t=setTimeout(renderHist,120)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('stats').classList.contains('open')&&!$('sheet').classList.contains('open'))closeStats()});
+
 render();
 if(navigator.geolocation)setTimeout(()=>$('loc').click(),600);
 }
