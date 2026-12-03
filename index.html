@@ -219,25 +219,50 @@ body:not(.editing) .ectl,body:not(.editing) #addf{display:none}
 
 /* ---------- móvil ---------- */
 @media(max-width:760px){
- main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,48%);transition:grid-template-rows .3s var(--ease);background:#e8e4e2}
- main.big{grid-template-rows:minmax(0,22%) minmax(0,1fr)}
- aside{grid-row:2;border-right:0;border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:0 -10px 30px rgb(31 26 28/.16);z-index:900}
- .sum{top:10px;margin-top:10px}
- #map{grid-row:1}
- #toggle{display:inline-flex}
- header{padding-inline:12px;gap:8px}
+ :root{--gut:26px}
+ /* cabecera: marca + iconos arriba, día debajo a lo ancho */
+ header{padding:calc(10px + env(safe-area-inset-top)) max(var(--gut),env(safe-area-inset-right)) 12px max(var(--gut),env(safe-area-inset-left));gap:10px 6px;flex-wrap:wrap;border-bottom:0;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+ .brand{gap:10px;flex:1 1 0}
  header h1{font-size:18px}
- .logo{width:36px;height:36px;border-radius:12px}
+ header h1 small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .logo{width:34px;height:34px;border-radius:11px;box-shadow:none}
+ .logo svg{width:18px;height:18px}
+ .btn{width:40px;min-height:40px;padding:0;justify-content:center;background:var(--surface);box-shadow:var(--sh-1)}
+ .btn .lbl{display:none}
+ #day{order:5;flex:1 1 100%;min-height:44px;background-color:var(--surface);box-shadow:var(--sh-1)}
+ /* mapa y lista como tarjetas con margen a los bordes */
+ main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,50%);gap:10px;padding:0 max(var(--gut),env(safe-area-inset-right)) max(var(--gut),env(safe-area-inset-bottom)) max(var(--gut),env(safe-area-inset-left));transition:grid-template-rows .3s var(--ease);background:var(--bg)}
+ main.big{grid-template-rows:0 minmax(0,1fr);gap:0}
+ main.big #map{visibility:hidden;box-shadow:none}
+ #toggle .i{transition:none}
+ #map{grid-row:1;border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sh-1);isolation:isolate}
+ aside{grid-row:2;border-right:0;border-radius:var(--r-lg);padding:0;box-shadow:none;z-index:900;scrollbar-width:none}
+ aside::-webkit-scrollbar{display:none}
+ .sum{top:0;margin:0 0 10px;padding:14px 16px;border-radius:var(--r-lg)}
+ .sum b{font-size:28px}
+ ol{padding:0}
+ li.it{padding:12px 14px;margin-bottom:8px}
+ .addf,.bkwarn{margin:0 0 10px}
+ h3{margin:16px 4px 8px}
+ #toggle{display:inline-flex}
+ /* controles del mapa más discretos */
+ .leaflet-top.leaflet-left .leaflet-control{margin:10px 0 0 10px}
+ .leaflet-bar a{width:36px!important;height:36px!important;line-height:36px!important}
+ .leaflet-control-attribution{font-size:9.5px;border-radius:8px 0 0 0}
+ /* avisos */
+ #toast{bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100% - 2*var(--gut) - 16px);width:max-content;border-radius:var(--r);padding:11px 16px;font-size:13.5px;line-height:1.35}
+ #warn{top:10px;max-width:calc(100% - 2*var(--gut) - 16px)}
+ /* hojas a pantalla completa: mismo margen lateral */
+ .shh,.sth{padding-inline:max(var(--gut),env(safe-area-inset-left))}
+ .srch,.stper{padding-inline:var(--gut)}
+ #plist{padding:4px var(--gut) 16px}
+ .stb{padding:var(--gut) var(--gut) calc(28px + env(safe-area-inset-bottom))}
+ .shf{padding-inline:var(--gut)}
 }
+@media(max-width:400px){.logo{display:none}header h1{font-size:17.5px}header{gap:10px 4px}.btn{width:38px;min-height:38px}}
 @media(max-width:600px){
  .shf .tot{flex-basis:100%}
  .shf button,.shf a{flex:1 1 0;justify-content:center;padding:0 10px}
- .btn .lbl{display:none}
- .btn{padding:0;width:42px;justify-content:center}
-}
-@media(max-width:600px){
- #day{order:5;flex:1 1 100%}
- header{gap:6px}
 }
 /* ---------- historial y estadísticas ---------- */
 #stats{position:fixed;inset:0;z-index:1900;background:var(--bg);display:none}
@@ -382,7 +407,7 @@ details.hx[open]{border-color:var(--vino-100)}
   <button class="btn" id="loc" title="Mi ubicación"><span class="dot" aria-hidden="true"></span><span class="lbl">Dónde estoy</span></button>
   <button class="btn" id="statsBtn" title="Historial y estadísticas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Estadísticas</span></button>
   <button class="btn" id="dataBtn" title="Copia de seguridad, instalar app y tarifa"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span class="lbl">Datos</span></button>
-  <button class="btn" id="toggle" title="Ampliar lista"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Lista</span></button>
+  <button class="btn" id="toggle" title="Ocultar mapa" aria-label="Ocultar mapa"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Lista</span></button>
 </header>
 <main>
   <aside id="side">
@@ -621,10 +646,10 @@ $('list').onclick=$('nlist').onclick=e=>{
   const hb=e.target.closest('[data-hist]'); if(hb){const id=+hb.dataset.hist;openHist.has(id)?openHist.delete(id):openHist.add(id);render(true);return}
   if(e.target.closest('.hist'))return;
   const it=e.target.closest('li.it'); if(!it)return; const id=+it.dataset.id, b=BY[id];
-  if(coords(b)){map.setView(coords(b),17);markers[id].openPopup();if(innerWidth<760){document.querySelector('main').classList.remove('big');setTimeout(()=>map.invalidateSize(),300)}}
+  if(coords(b)){map.setView(coords(b),17);markers[id].openPopup();if(innerWidth<760){setBig(false)}}
   else startPlace(id);
 };
-function startPlace(id){placing=id;map.closePopup();toast(`Toca en el mapa dónde está «${BY[id].n}»`,0);$('map').style.cursor='crosshair';if(innerWidth<760){document.querySelector('main').classList.remove('big');setTimeout(()=>map.invalidateSize(),300)}}
+function startPlace(id){placing=id;map.closePopup();toast(`Toca en el mapa dónde está «${BY[id].n}»`,0);$('map').style.cursor='crosshair';if(innerWidth<760){setBig(false)}}
 map.on('click',e=>{if(placing==null)return;pos[placing]=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];store.set('rv_pos',pos);const id=placing;placing=null;$('map').style.cursor='';toast('Chincheta guardada');render();markers[id]?.openPopup()});
 document.addEventListener('click',e=>{
   const o=e.target.closest('[data-ord]'); if(o){openOrder(+o.dataset.ord);return}
@@ -632,7 +657,11 @@ document.addEventListener('click',e=>{
   const m=e.target.closest('[data-mv]'); if(m){startPlace(+m.dataset.mv)}
 });
 document.addEventListener('input',e=>{const t=e.target.closest('[data-note]');if(t){notes[t.dataset.note]=t.value;store.set('rv_notes',notes)}});
-$('toggle').onclick=()=>{document.querySelector('main').classList.toggle('big');setTimeout(()=>map.invalidateSize(),300)};
+const IC_LIST='<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',IC_MAP='<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>';
+function setBig(v){const m=document.querySelector('main');if(m.classList.contains('big')===v)return;m.classList.toggle('big',v);
+  const t=$('toggle');t.querySelector('svg').innerHTML=v?IC_MAP:IC_LIST;t.title=v?'Ver mapa':'Ocultar mapa';t.setAttribute('aria-label',t.title);t.querySelector('.lbl').textContent=v?'Mapa':'Lista';
+  setTimeout(()=>map.invalidateSize(),320)}
+$('toggle').onclick=()=>setBig(!document.querySelector('main').classList.contains('big'));
 $('loc').onclick=()=>{
   if(!navigator.geolocation){toast('Este navegador no da la ubicación');return}
   if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;meMarker&&layer.removeLayer(meMarker);map.removeLayer(meMarker);meMarker=null;$('loc').classList.remove('on');return}
@@ -651,7 +680,7 @@ $('list').addEventListener('input',onCode);$('nlist').addEventListener('input',o
 $('addf').addEventListener('submit',e=>{e.preventDefault();const n=$('an').value.trim();if(!n)return;const d=+$('day').value;
   const id=Date.now();ED.add.push({id,n,d,addr:$('aa').value.trim(),q:'none',o:999});const ids=BARS.filter(b=>b.d===d).map(b=>b.id);ED.order[d]=[...ids,id];saveED();
   $('an').value='';$('aa').value='';render(true);toast(`«${n}» añadido. Pulsa «Ubicar» para ponerlo en el mapa`,4000)});
-$('edit').onclick=()=>{editing=!editing;document.body.classList.toggle('editing',editing);$('edit').classList.toggle('on',editing);$('edit').textContent=editing?'Hecho':'Editar';if(editing&&innerWidth<760){document.querySelector('main').classList.add('big');setTimeout(()=>map.invalidateSize(),300)}};
+$('edit').onclick=()=>{editing=!editing;document.body.classList.toggle('editing',editing);$('edit').classList.toggle('on',editing);$('edit').textContent=editing?'Hecho':'Editar';if(innerWidth<760){if(editing){$('edit').dataset.hid=document.querySelector('main').classList.contains('big')?'':'1';setBig(true)}else if($('edit').dataset.hid){delete $('edit').dataset.hid;setBig(false)}}};
 /* ---------- historial y estadísticas ---------- */
 let stPer='all', stSort='veces', stMore={w:false,c:false,h:false}, stData=null;
 const PERS=[['1','Hoy',1],['7','7 días',7],['30','30 días',30],['90','90 días',90],['365','1 año',365],['all','Todo',0]];
