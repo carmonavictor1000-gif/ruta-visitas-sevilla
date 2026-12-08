@@ -122,6 +122,14 @@ h3{font:800 12px var(--font);color:var(--mut);margin:16px 24px 8px;text-transfor
 .ectl .del:hover{background:#fbdcdc;color:var(--danger)}
 .ectl .del.sure{background:var(--danger);color:#fff}
 body:not(.editing) .ectl,body:not(.editing) #addf{display:none}
+.lsrch{position:relative;margin:0 12px 10px}
+.lsrch svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut);width:17px;height:17px;pointer-events:none}
+.lsrch input{width:100%;font:600 15px var(--font);padding:9px 14px 9px 40px;border:1.5px solid var(--line);border-radius:var(--r-pill);min-height:44px;background:var(--surface);box-shadow:var(--sh-1);transition:border-color .2s,box-shadow .2s}
+.lsrch input:focus{outline:none;border-color:var(--vino);box-shadow:var(--focus)}
+.lempty{margin:4px 16px 12px;font:600 14px var(--font);color:var(--mut)}
+.dtag{font-weight:800;color:var(--vino)}
+body.allmode #addf,body.allmode .ectl .mv2{display:none}
+@media(max-width:759px){.lsrch{margin:0 0 10px}}
 
 /* ---------- mapa ---------- */
 .pin{width:30px;height:40px;position:relative;transition:transform .2s var(--ease);transform-origin:50% 100%}
@@ -414,6 +422,8 @@ details.hx[open]{border-color:var(--vino-100)}
     <div class="sum"><div class="cntw"><b id="cnt">0</b> <span class="sub" id="cntl">visitas</span></div><button id="edit" class="ebtn" type="button">Editar</button><div class="bar"><i id="prog" style="width:0"></i></div><span class="sub" id="pct"></span><button type="button" id="dsum" class="dsum" title="Ver resumen de hoy"></button></div>
     <div id="bkwarn" class="bkwarn" hidden></div>
     <form id="addf" class="addf"><input id="an" placeholder="Nuevo cliente para este día" required><button class="b1">+ Añadir</button><input id="aa" placeholder="Dirección (opcional)"></form>
+    <div class="lsrch"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="ls" type="search" placeholder="Buscar bar, código o dirección…" autocomplete="off" aria-label="Buscar bar"></div>
+    <p id="lempty" class="lempty" hidden>Ningún bar coincide con la búsqueda.</p>
     <ol id="list"></ol>
     <h3 id="noneh">Sin ubicar en el mapa</h3>
     <ol id="nlist"></ol>
@@ -605,10 +615,16 @@ function popup(b){
   <button class="mv" data-mv="${b.id}">Corregir ubicación en el mapa</button></div>
   <textarea data-note="${b.id}" placeholder="Notas (contacto, horario…)">${esc(notes[b.id]||'')}</textarea></div>`;
 }
+const DSHORT=['L','M','X','J','V'];
+const codeOf=b=>(ED.code||{})[b.id]||b.code||'';
+const daySel=()=>$('day').value==='all'?null:+$('day').value;
+function matchQ(b,q){if(!q)return true;const h=norm([b.n,codeOf(b),b.addr,b.osm,DAYS[b.d]].join(' '));return q.split(/\s+/).every(w=>h.includes(w))}
 function render(keep){
-  const d=+$('day').value; store.set('rv_day_sel',{d,date:today});
+  const d=daySel(), allM=d==null, q=norm($('ls').value.trim()); store.set('rv_day_sel',{d:allM?'all':d,date:today});
+  document.body.classList.toggle('allmode',allM);
   layer.clearLayers(); markers={};
-  const items=BARS.filter(b=>b.d===d).sort((a,b)=>a.o-b.o);
+  const dayItems=allM?BARS.slice().sort((a,b)=>a.n.localeCompare(b.n,'es',{sensitivity:'base'})):BARS.filter(b=>b.d===d).sort((a,b)=>a.o-b.o);
+  const items=dayItems.filter(b=>matchQ(b,q));
   const placed=items.filter(b=>coords(b)), none=items.filter(b=>!coords(b));
   const pts=[];
   placed.forEach(b=>{
@@ -617,26 +633,28 @@ function render(keep){
     const m=L.marker(c,{icon:pinIcon(b.o,st),title:b.n}).bindPopup(()=>popup(b),{maxWidth:290,autoPanPaddingTopLeft:[64,16],autoPanPaddingBottomRight:[16,16]});
     m.addTo(layer); markers[b.id]=m;
   });
-  if(pts.length>1){route=L.polyline(pts,{color:'#8a1c40',weight:4,opacity:.55,dashArray:'1 9',lineCap:'round'}).addTo(layer)}
+  if(pts.length>1&&!allM&&!q){route=L.polyline(pts,{color:'#8a1c40',weight:4,opacity:.55,dashArray:'1 9',lineCap:'round'}).addTo(layer)}
   map.invalidateSize();
   if(pts.length&&!keep){const bb=L.latLngBounds(pts).pad(0.12);map.fitBounds(bb,{maxZoom:16,animate:false});clearTimeout(render.ft);render.ft=setTimeout(()=>{map.invalidateSize();map.fitBounds(bb,{maxZoom:16,animate:false})},350)}
-  const li=b=>`<li class="it ${done[b.id]?'done':''} ${coords(b)?'':'none'}" data-id="${b.id}"><span class="num">${b.o}</span><div><div class="nm">${((ED.code||{})[b.id]||b.code)?`<span class="sub">${esc((ED.code||{})[b.id]||b.code)}</span> `:''}${esc(b.n)}${(b.q==='aprox'&&!pos[b.id])?'<span class="tag">aprox.</span>':''}${idleTag(b.id)}</div><div class="sub">${ordLines(b.id)?`<span class="oi">Pedido: ${ordLines(b.id)} prod.</span>${orders[okey(b.id)].sent?'':' <span class="uns">sin enviar</span>'} · `:''}${coords(b)?esc(b.addr||'Ver en el mapa'):'Toca para colocarla en el mapa'}</div>${barOrders(b.id).length?`<button class="hbtn ${openHist.has(b.id)?'on':''}" data-hist="${b.id}">Historial · ${barOrders(b.id).length} pedido${barOrders(b.id).length>1?'s':''} · último ${new Date(barOrders(b.id)[0].date+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})}</button>${openHist.has(b.id)?`<div class="hist">${histHTML(b.id)}</div>`:''}`:''}<div class="ectl"><button class="mv2" data-up="${b.id}" aria-label="Subir">↑</button><button class="mv2" data-dn="${b.id}" aria-label="Bajar">↓</button><select data-dd="${b.id}" aria-label="Día">${DAYS.map((x,j)=>`<option value="${j}" ${j===b.d?'selected':''}>${x}</option>`).join('')}</select><input class="code" data-code="${b.id}" value="${esc((ED.code||{})[b.id]||b.code||'')}" placeholder="Código" inputmode="numeric" aria-label="Código de cliente"><button data-pl="${b.id}">${coords(b)?'Mover':'Ubicar'}</button><button class="del" data-del="${b.id}">Eliminar</button></div></div></li>`;
+  const li=b=>`<li class="it ${done[b.id]?'done':''} ${coords(b)?'':'none'}" data-id="${b.id}"><span class="num" title="${DAYS[b.d]} · parada ${b.o}">${allM?DSHORT[b.d]+b.o:b.o}</span><div><div class="nm">${((ED.code||{})[b.id]||b.code)?`<span class="sub">${esc((ED.code||{})[b.id]||b.code)}</span> `:''}${esc(b.n)}${(b.q==='aprox'&&!pos[b.id])?'<span class="tag">aprox.</span>':''}${idleTag(b.id)}</div><div class="sub">${ordLines(b.id)?`<span class="oi">Pedido: ${ordLines(b.id)} prod.</span>${orders[okey(b.id)].sent?'':' <span class="uns">sin enviar</span>'} · `:''}${allM?`<span class="dtag">${DAYS[b.d]} · parada ${b.o}</span> · `:''}${coords(b)?esc(b.addr||'Ver en el mapa'):'Toca para colocarla en el mapa'}</div>${barOrders(b.id).length?`<button class="hbtn ${openHist.has(b.id)?'on':''}" data-hist="${b.id}">Historial · ${barOrders(b.id).length} pedido${barOrders(b.id).length>1?'s':''} · último ${new Date(barOrders(b.id)[0].date+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})}</button>${openHist.has(b.id)?`<div class="hist">${histHTML(b.id)}</div>`:''}`:''}<div class="ectl"><button class="mv2" data-up="${b.id}" aria-label="Subir">↑</button><button class="mv2" data-dn="${b.id}" aria-label="Bajar">↓</button><select data-dd="${b.id}" aria-label="Día">${DAYS.map((x,j)=>`<option value="${j}" ${j===b.d?'selected':''}>${x}</option>`).join('')}</select><input class="code" data-code="${b.id}" value="${esc((ED.code||{})[b.id]||b.code||'')}" placeholder="Código" inputmode="numeric" aria-label="Código de cliente"><button data-pl="${b.id}">${coords(b)?'Mover':'Ubicar'}</button><button class="del" data-del="${b.id}">Eliminar</button></div></div></li>`;
   $('list').innerHTML=items.map(li).join('');
   $('nlist').innerHTML='';
   $('noneh').style.display='none';
-  const n=items.length,k=items.filter(b=>done[b.id]).length;
-  $('cnt').textContent=n;$('cntl').textContent=`visitas · ${k} hechas`;$('prog').style.width=(n?k/n*100:0)+'%';$('pct').textContent=n?Math.round(k/n*100)+'%':'';
-  $('sub').textContent=`${DAYS[d]} · ${ZONES[d]}`;
+  $('lempty').hidden=!(q&&!items.length);
+  const n=dayItems.length,k=dayItems.filter(b=>done[b.id]).length;
+  $('cnt').textContent=q?items.length:n;$('cntl').textContent=q?`de ${n} ${allM?'bares':'visitas'}`:allM?`bares · ${k} visitados hoy`:`visitas · ${k} hechas`;$('prog').style.width=(n?k/n*100:0)+'%';$('pct').textContent=n?Math.round(k/n*100)+'%':'';
+  $('sub').textContent=allM?'Todos los días':`${DAYS[d]} · ${ZONES[d]}`;
   updDay();
 }
 function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);if(ms)toast.t=setTimeout(()=>e.style.display='none',ms)}
 // day select: hoy por defecto (fin de semana → lunes)
 const wd=new Date().getDay(); const def=wd>=1&&wd<=5?wd-1:0;
-$('day').innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d}${i===def&&wd>=1&&wd<=5?' (hoy)':''}</option>`).join('');
+$('day').innerHTML=DAYS.map((d,i)=>`<option value="${i}">${d}${i===def&&wd>=1&&wd<=5?' (hoy)':''}</option>`).join('')+'<option value="all">Todos</option>';
 $('day').value=def;
 $('day').onchange=()=>render();
+$('ls').oninput=()=>{clearTimeout(qtimerL);qtimerL=setTimeout(()=>render(),220)};let qtimerL=null;
 $('list').onclick=$('nlist').onclick=e=>{
-  {const t=e.target;const d=+$('day').value;const ids=BARS.filter(b=>b.d===d).map(b=>b.id);
+  {const t=e.target;const _c=t.closest('[data-up],[data-dn],[data-pl],[data-del]');const d=_c?BY[+(_c.dataset.up||_c.dataset.dn||_c.dataset.pl||_c.dataset.del)].d:daySel();const ids=BARS.filter(b=>b.d===d).map(b=>b.id);
     const up=t.closest('[data-up]'),dn=t.closest('[data-dn]'),pl=t.closest('[data-pl]'),dl=t.closest('[data-del]');
     if(up||dn){const id=+(up||dn).dataset[up?'up':'dn'];const grp=ids;const g=grp.indexOf(id)+(up?-1:1);if(g<0||g>=grp.length)return;const i=ids.indexOf(id),j=ids.indexOf(grp[g]);[ids[i],ids[j]]=[ids[j],ids[i]];ED.order[d]=ids;saveED();render(true);return}
     if(pl){startPlace(+pl.dataset.pl);return}
@@ -867,7 +885,7 @@ $('stats').addEventListener('click',e=>{
   const s=e.target.closest('[data-wsort]');if(s){stSort=s.dataset.wsort;renderStats();return}
   const m=e.target.closest('[data-more]');if(m){const k=m.dataset.more;stMore[k]=!stMore[k];k==='h'?renderHist():renderStats();return}
   const g=e.target.closest('[data-goto]');if(g){const id=+g.dataset.goto,b=BY[id];if(!b){toast('Este cliente ya no está en la ruta');return}
-    closeStats();$('day').value=b.d;render();const c=coords(b);if(c&&markers[id]){map.setView(c,16);markers[id].openPopup()}else toast(`«${b.n}» no tiene ubicación en el mapa`)}
+    closeStats();$('day').value=b.d;$('ls').value='';render();const c=coords(b);if(c&&markers[id]){map.setView(c,16);markers[id].openPopup()}else toast(`«${b.n}» no tiene ubicación en el mapa`)}
 });
 $('stats').addEventListener('input',e=>{if(e.target.id==='stQ'){clearTimeout(renderHist.t);renderHist.t=setTimeout(renderHist,120)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('stats').classList.contains('open')&&!$('sheet').classList.contains('open'))closeStats()});
