@@ -402,6 +402,16 @@ details.hx[open]{border-color:var(--vino-100)}
 .xll li>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 .xll em{font-style:normal;color:var(--vino);font-weight:800;font-size:12px}
 @media(max-width:600px){.shf .tot{flex:1 1 calc(100% - 140px);min-width:0}.shf .sentb{flex:0 0 auto!important;padding:0 12px!important}.xlsum{grid-template-columns:repeat(2,minmax(0,1fr))}#dataBtn .lbl{display:none}}
+/* Accesibilidad (Rocío, 10-dic): texto gris legible al sol, botones de 44px y sin zoom de iOS al escribir */
+:root{--mut:#6e6468}
+.tag,.promo{color:#9a5a00;font-size:12px}
+.dsum span,.xll em,.pr .pp2 s{font-size:12px}
+.hbtn,.seg button,.ebtn,.stper button,.ectl button,.ectl select,select{min-height:44px}
+.stp button{min-height:44px;width:44px}
+.ectl .code{min-height:44px;font-size:16px}
+input,textarea,select{font-size:max(16px,1em)}
+.stp input{font-size:17px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
