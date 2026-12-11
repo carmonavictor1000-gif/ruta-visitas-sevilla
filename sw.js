@@ -1,6 +1,6 @@
 /* Ruta de visitas: funciona sin conexión.
    Sube VERSION cada vez que publiques una versión nueva de index.html. */
-const VERSION = 'ruta-v7';
+const VERSION = 'ruta-v8';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
